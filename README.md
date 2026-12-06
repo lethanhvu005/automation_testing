@@ -1,10 +1,36 @@
-# Automation testing — nền tảng của Vũ (#54, #52)
+# Toolshop Automation Testing
 
-Python 3.12, Playwright và Pytest. Phạm vi hiện tại: cấu hình môi trường,
-APIRequestContext, đăng ký tài khoản riêng và Bearer authentication.
-Chưa triển khai POM/UI, storage_state, BDD hoặc CI của toàn đồ án.
+Bộ kiểm thử sử dụng Python 3.12, Playwright và Pytest. Phần bàn giao hiện tại
+gồm cấu hình PROD/BUGGY, API context, đăng ký tài khoản test và xác thực Bearer token.
 
-## Cài trên Windows PowerShell
+## Phạm vi bàn giao
+
+| Đầu việc | Nội dung | Phụ trách |
+|---|---|---|
+| [#54](https://github.com/lethanhvu005/automation_testing/issues/54) | Dependencies, cấu hình môi trường và hướng dẫn cài đặt | Vũ |
+| [#52](https://github.com/lethanhvu005/automation_testing/issues/52) | API context, tài khoản test và token fixtures | Vũ |
+
+Phần thay đổi được gửi review tại [PR #59](https://github.com/lethanhvu005/automation_testing/pull/59).
+Phan phụ trách review chéo. POM/UI, storage state, BDD và CI được triển khai ở các đầu việc tiếp theo.
+
+## Kết quả kiểm thử
+
+Kết quả local ngày 06/12/2026 trên Python 3.12:
+
+| Hạng mục | Kết quả |
+|---|---|
+| Cài dependencies và Chromium | Thành công |
+| Kiểm tra dependencies bằng `pip check` | Không có xung đột |
+| Thu thập test | 10 trường hợp |
+| PROD, chạy song song với 2 worker | 10 passed |
+| BUGGY, chạy tuần tự | 10 passed |
+| BUGGY, chạy riêng test xác thực | 1 passed |
+| Kiểm tra offline trước commit | 6 passed, 4 deselected |
+
+CI chưa được triển khai. Các kết quả trên phục vụ nghiệm thu hai đầu việc nền tảng;
+chưa bao phủ toàn bộ yêu cầu kiểm thử của đồ án.
+
+## Cài đặt trên Windows
 
 ```powershell
 py -3.12 -m venv .venv
@@ -19,9 +45,9 @@ Không cần activate venv khi dùng đường dẫn Python như trên.
 
 ## Chọn môi trường
 
-Có thể sao chép `.env.example` thành `.env` **nếu chưa có `.env`**.
-Biến terminal ưu tiên hơn `.env`, kể cả ROUTE_PREFIX rỗng. Nếu thiếu URL,
-fixture báo lỗi rõ ràng; không ngầm chuyển sang hệ thống public.
+Sử dụng biến môi trường trong PowerShell hoặc tạo `.env` từ `.env.example` nếu chưa có file cấu hình.
+Biến terminal được ưu tiên hơn `.env`, kể cả khi `ROUTE_PREFIX` rỗng.
+Thiếu URL hoặc URL không hợp lệ sẽ làm fixture báo lỗi cấu hình.
 
 PROD:
 
@@ -41,7 +67,7 @@ $env:ROUTE_PREFIX="/#"
 
 Đặt cả ba biến khi đổi môi trường. URL Docker có thể dùng tương tự.
 Adapter chọn schema địa chỉ cũ khi ROUTE_PREFIX là `/#`, không dựa vào hostname.
-POM sau này lấy `base_url` và `route_prefix`; API chỉ dùng `api_url`.
+Khi tích hợp POM, sử dụng `base_url` và `route_prefix` cho điều hướng; API sử dụng `api_url`.
 
 ## Kiểm tra
 
@@ -53,8 +79,8 @@ POM sau này lấy `base_url` và `route_prefix`; API chỉ dùng `api_url`.
 .\.venv\Scripts\python.exe -m pytest -m smoke -q
 ```
 
-Test có marker `api` gọi API thật và tạo tài khoản mới. Dùng cùng lệnh/test/assertion
-cho PROD và BUGGY. Không bật rerun mặc định để che lỗi.
+Test có marker `api` gọi API thật và tạo tài khoản mới. PROD và BUGGY sử dụng cùng
+bộ test và assertion. Rerun mặc định được tắt để ghi nhận kết quả của lần chạy đầu tiên.
 
 ## Giao diện fixture
 
@@ -69,25 +95,35 @@ cho PROD và BUGGY. Không bật rerun mặc định để che lỗi.
 
 `User` có thuộc tính email/password/id; password bị loại khỏi repr.
 Truyền `headers=auth_headers` hoặc `headers=mutable_auth_headers` khi gọi API bảo vệ.
-Session scope là một lần **mỗi worker**, không phải một lần cho toàn bộ xdist.
-Email sinh ngẫu nhiên, password sinh bằng secrets; không dùng tài khoản mẫu.
-Token chỉ ở bộ nhớ. Không in header/body auth hoặc bật dump locals khi chẩn đoán.
+Fixture session được khởi tạo một lần cho mỗi worker khi chạy xdist.
+Email và mật khẩu được sinh ngẫu nhiên bằng `secrets`. Các test sử dụng tài khoản riêng.
+Token được giữ trong bộ nhớ. Khi chẩn đoán, cần loại bỏ thông tin xác thực khỏi log
+và tránh xuất biến cục bộ chứa password/token.
 
-Context luôn dispose qua finally; response của helper cũng dispose khi lỗi.
-Swagger yêu cầu admin để DELETE user, nên fixture không tự xóa tài khoản trên public
-và không sử dụng admin dùng chung. Các tài khoản test sẽ còn trên server.
-Token session chưa có cơ chế refresh cho suite kéo dài; nếu hết hạn phải điều tra
-và mở rộng vòng đời auth, không bỏ qua lỗi 401.
+Context được giải phóng trong `finally`; response của helper cũng được giải phóng khi xảy ra lỗi.
 
-## Contract và phạm vi nghiệm thu
+## Giới hạn hiện tại
+
+- Tài khoản test còn trên server sau khi chạy. Theo Swagger, API xóa user yêu cầu
+  quyền admin; fixture hiện tại không thực hiện thao tác này.
+- Token session chưa có cơ chế tự refresh. Suite chạy lâu có thể nhận lỗi 401 khi
+  token hết hạn; cần bổ sung cơ chế quản lý vòng đời token khi mở rộng suite.
+
+## Hợp đồng API
 
 Đã đối chiếu Swagger PROD/BUGGY: POST /users/register trả 201,
 POST /users/login trả 200 với access_token/token_type,
 GET /users/me trả 200 khi xác thực và 401 khi thiếu token.
 PROD nhận address object; BUGGY nhận address chuỗi cùng city/state/country/postcode.
 
-Các test hiện tại là kiểm chứng nền tảng hai issue; chưa đại diện đủ số test cuối kỳ.
-Vũ phụ trách cấu hình/API fixture; Phan review và tích hợp phần chung theo phân công.
-Mã và test trong đợt này có Codex hỗ trợ; thành viên cần review, hiểu và giải thích
-trước khi đứng tên commit. Phần nền tảng #54/#52 được bàn giao qua Pull Request;
-review chéo và merge là bước nghiệm thu tiếp theo.
+## Nội dung cần review
+
+- Thứ tự ưu tiên biến môi trường và cách chuyển PROD/BUGGY.
+- Payload đăng ký theo schema của từng môi trường.
+- Scope của API context và việc tách tài khoản chỉ đọc khỏi tài khoản dùng để ghi.
+- Xử lý lỗi xác thực, giải phóng tài nguyên và bảo mật thông tin trong log.
+
+## Sử dụng AI
+
+Codex hỗ trợ xây dựng cấu hình, API fixtures, test kiểm chứng và tài liệu cho #54/#52.
+Vũ phụ trách phần code bàn giao; Phan review chéo theo phân công.
