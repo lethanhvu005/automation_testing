@@ -6,6 +6,12 @@ from api_support import User, register_user, login_token
 from settings import load_settings
 
 
+@pytest.fixture(scope='session', autouse=True)
+def configure_playwright(playwright: Playwright) -> None:
+    """Use Toolshop's data-test attribute in every browser context."""
+    playwright.selectors.set_test_id_attribute('data-test')
+
+
 @pytest.fixture(scope='session')
 def settings():
     return load_settings()

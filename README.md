@@ -10,6 +10,7 @@ gồm cấu hình PROD/BUGGY, API context, đăng ký tài khoản test, xác th
 | [#54](https://github.com/lethanhvu005/automation_testing/issues/54) | Dependencies, cấu hình môi trường và hướng dẫn cài đặt | Vũ |
 | [#52](https://github.com/lethanhvu005/automation_testing/issues/52) | API context, tài khoản test và token fixtures | Vũ |
 | [#37](https://github.com/lethanhvu005/automation_testing/issues/37) | BasePage và smoke điều hướng PROD/BUGGY | Phan |
+| [#40](https://github.com/lethanhvu005/automation_testing/issues/40) | Fixture session/autouse cho test ID data-test | Phan |
 
 Phần thay đổi được gửi review tại [PR #59](https://github.com/lethanhvu005/automation_testing/pull/59).
 PR #59 đã merge; Phan đã review chéo. BasePage và navigation smoke được bổ sung ở #37; POM chức năng, storage state, BDD và CI tiếp tục ở các đầu việc sau.
@@ -89,6 +90,7 @@ bộ test và assertion. Rerun mặc định được tắt để ghi nhận k�
 | Fixture | Scope | Cách dùng |
 |---|---|---|
 | settings/base_url/api_url/route_prefix | session | Cấu hình chung |
+| configure_playwright | session, autouse | Dùng data-test cho get_by_test_id trong mọi context |
 | api | session | Context API dùng chung; không thay đổi cookie/header toàn cục |
 | api_context | function | Context độc lập mỗi test |
 | test_user/auth_token/auth_headers | session | User mới, chỉ dành cho test đọc |
@@ -155,8 +157,8 @@ Không truyền URL tuyệt đối, URL dạng `//host` hoặc hash prefix vào 
 cấu hình môi trường quyết định origin và kiểu routing.
 
 BasePage chỉ chứa hành động điều hướng, không chứa assertion nghiệp vụ.
-Cấu hình test ID (#40), marker/discovery mở rộng (#41), LoginPage (#48)
-và auth state (#53) được thực hiện ở đầu việc tương ứng.
+Cấu hình test ID (#40) được bổ sung ở phần dưới. Marker/discovery mở rộng (#41),
+LoginPage (#48) và auth state (#53) tiếp tục ở các đầu việc tương ứng.
 
 ### Kiểm chứng #37
 
@@ -200,3 +202,44 @@ hoặc yêu cầu full suite/CI ba trình duyệt của đồ án.
 Codex hỗ trợ Phan triển khai BasePage, kiểm chứng và tài liệu #37.
 Vũ review chéo phần này trước khi merge. Kết quả ở trên chỉ nghiệm thu
 phạm vi điều hướng #37; CI và các chức năng khác tiếp tục theo issue riêng.
+
+## Cấu hình test ID — issue #40
+
+Phan phụ trách [#40](https://github.com/lethanhvu005/automation_testing/issues/40).
+Fixture `configure_playwright(playwright)` trong `conftest.py` có
+`scope='session'`, `autouse=True`, gọi
+`playwright.selectors.set_test_id_attribute('data-test')`.
+Các Page Object dùng `get_by_test_id()` theo cấu hình chung; không đặt tùy
+chọn test ID trong `pytest.ini`. Fixture API/auth và scope hiện có giữ nguyên.
+
+Test `tests/test_playwright_config.py` dùng HTML cục bộ gồm hai nút có
+cùng giá trị ID nhưng khác thuộc tính `data-test` và `data-testid`.
+Trong hai context mới, `get_by_test_id()` phải chọn đúng nút `data-test`,
+được kiểm bằng `expect()`. Đây là kiểm tra cấu hình nền tảng, không thay
+thế các test chức năng UI của đồ án.
+
+### Kiểm chứng #40
+
+Kết quả local ngày 07/12/2026, Python 3.12, Chromium, đúng requirements:
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Collection | 22 tests collected |
+| Toàn bộ suite hiện có trên PROD, gồm API/auth và navigation smoke | 22 passed |
+| Cùng suite trên BUGGY, chỉ đổi cấu hình môi trường | 22 passed |
+| Đối chiếu AST fixture trước/sau | API/auth và scope không đổi |
+
+Sau khi chọn môi trường theo hướng dẫn ở trên:
+
+```powershell
+# Riêng kiểm tra test ID, không gọi website/API.
+.\.venv\Scripts\python.exe -m pytest tests/test_playwright_config.py --browser chromium -q
+
+# Toàn bộ suite hiện có.
+.\.venv\Scripts\python.exe -m pytest --browser chromium -q
+```
+
+Lần kiểm chứng dùng venv Python 3.12 và browser ở thư mục tạm đã chuẩn bị
+cho #37. Bật UTF-8 và cài Chromium đúng phiên bản khi tạo môi trường mới.
+Codex hỗ trợ Phan triển khai fixture, test và tài liệu #40; Vũ review chéo
+trước khi merge.
