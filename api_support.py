@@ -2,6 +2,7 @@
 import secrets
 from dataclasses import dataclass, field
 from playwright.sync_api import APIRequestContext, Error
+from report_security import remember_secret
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,7 @@ def register_user(api: APIRequestContext, route_prefix: str) -> User:
     __tracebackhide__ = True
     email = f'qa-vu-{secrets.token_hex(12)}@example.com'
     password = 'Aa1!' + secrets.token_urlsafe(24)
+    remember_secret(password)
     body = request_json(api, 'POST', '/users/register', 201,
                         data=registration_payload(email, password, route_prefix))
     if not isinstance(body.get('id'), (str, int)) or isinstance(body.get('id'), bool):
@@ -63,4 +65,5 @@ def login_token(api: APIRequestContext, user: User) -> str:
     token = body.get('access_token')
     if not isinstance(token, str) or not token.strip() or body.get('token_type', '').lower() != 'bearer':
         raise RuntimeError('Login response missing valid Bearer token')
+    remember_secret(token)
     return token
