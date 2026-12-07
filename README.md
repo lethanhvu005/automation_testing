@@ -1,7 +1,8 @@
 # Toolshop Automation Testing
 
 Bộ kiểm thử sử dụng Python 3.12, Playwright và Pytest. Phần bàn giao hiện tại
-gồm cấu hình PROD/BUGGY, API context, đăng ký tài khoản test, xác thực Bearer token và BasePage điều hướng.
+gồm cấu hình PROD/BUGGY, API context, đăng ký tài khoản test, xác thực Bearer token,
+BasePage điều hướng, browser auth state và LoginPage.
 
 ## Phạm vi bàn giao
 
@@ -11,9 +12,13 @@ gồm cấu hình PROD/BUGGY, API context, đăng ký tài khoản test, xác th
 | [#52](https://github.com/lethanhvu005/automation_testing/issues/52) | API context, tài khoản test và token fixtures | Vũ |
 | [#37](https://github.com/lethanhvu005/automation_testing/issues/37) | BasePage và smoke điều hướng PROD/BUGGY | Phan |
 | [#40](https://github.com/lethanhvu005/automation_testing/issues/40) | Fixture session/autouse cho test ID data-test | Phan |
+| [#53](https://github.com/lethanhvu005/automation_testing/issues/53) | Auth state và context trình duyệt độc lập; chờ review | Vũ |
+| [#48](https://github.com/lethanhvu005/automation_testing/issues/48) | LoginPage và kiểm tra xác thực; chờ review | Vũ |
 
 Phần thay đổi được gửi review tại [PR #59](https://github.com/lethanhvu005/automation_testing/pull/59).
-PR #59 đã merge; Phan đã review chéo. BasePage và navigation smoke được bổ sung ở #37; POM chức năng, storage state, BDD và CI tiếp tục ở các đầu việc sau.
+PR #59 đã merge; Phan đã review chéo. BasePage và cấu hình test ID đã được tích hợp qua PR #60/#61.
+Phần #53/#48 được bàn giao trên nhánh `feat/53-48-browser-auth-login` để review trước khi merge.
+Các POM còn lại, BDD và CI tiếp tục theo phân công.
 
 ## Kết quả kiểm thử
 
@@ -96,12 +101,17 @@ bộ test và assertion. Rerun mặc định được tắt để ghi nhận k�
 | test_user/auth_token/auth_headers | session | User mới, chỉ dành cho test đọc |
 | user_factory | function | Gọi factory để tạo user riêng cho test hiện tại |
 | mutable_user/mutable_auth_headers | function | User/token riêng cho test ghi |
+| auth_state | session | Lưu trạng thái đăng nhập, một lần mỗi worker/browser |
+| authenticated_context_factory | function | Tạo thêm context có auth, được plugin quản lý artifact và đóng context |
+| authenticated_context | function | Context xác thực mới cho từng test |
+| logged_in_page | function | Page mới trong authenticated_context |
 
 `User` có thuộc tính email/password/id; password bị loại khỏi repr.
 Truyền `headers=auth_headers` hoặc `headers=mutable_auth_headers` khi gọi API bảo vệ.
 Fixture session được khởi tạo một lần cho mỗi worker khi chạy xdist.
 Email và mật khẩu được sinh ngẫu nhiên bằng `secrets`. Các test sử dụng tài khoản riêng.
-Token được giữ trong bộ nhớ. Khi chẩn đoán, cần loại bỏ thông tin xác thực khỏi log
+Token API được giữ trong bộ nhớ; browser auth state được ghi vào thư mục tạm riêng
+của pytest và xóa ở teardown. Khi chẩn đoán, cần loại bỏ thông tin xác thực khỏi log
 và tránh xuất biến cục bộ chứa password/token.
 
 Context được giải phóng trong `finally`; response của helper cũng được giải phóng khi xảy ra lỗi.
@@ -129,7 +139,8 @@ PROD nhận address object; BUGGY nhận address chuỗi cùng city/state/countr
 
 ## Sử dụng AI
 
-Codex hỗ trợ xây dựng cấu hình, API fixtures, test kiểm chứng và tài liệu cho #54/#52.
+Codex hỗ trợ xây dựng cấu hình, API fixtures, browser auth state, LoginPage,
+test kiểm chứng và tài liệu cho #54/#52/#53/#48.
 Vũ phụ trách phần code bàn giao; Phan review chéo theo phân công.
 
 ## BasePage — issue #37
@@ -243,3 +254,123 @@ Lần kiểm chứng dùng venv Python 3.12 và browser ở thư mục tạm đ�
 cho #37. Bật UTF-8 và cài Chromium đúng phiên bản khi tạo môi trường mới.
 Codex hỗ trợ Phan triển khai fixture, test và tài liệu #40; Vũ review chéo
 trước khi merge.
+
+## Auth state và LoginPage — #53, #48
+
+Baseline: `cd05ce8` trên `origin/main`, kiểm tra ngày 07/12/2026.
+Các thay đổi được bàn giao trên nhánh `feat/53-48-browser-auth-login`, chờ Phan review.
+
+### Cơ chế xác thực đã kiểm chứng
+
+Đăng nhập UI bằng tài khoản mới cho thấy PROD lưu `auth-token` trong localStorage;
+BUGGY lưu cùng khóa trong sessionStorage. Token lấy qua API cũng mở được trang
+`My account` trong browser context mới trên cả hai môi trường.
+
+Fixture `auth_state` tái sử dụng `test_user` và `auth_token` sẵn có, khởi tạo một
+context tạm, mở trang tài khoản và xác nhận trạng thái trước khi gọi
+`context.storage_state(path=...)`. Không đăng ký thêm session user hoặc đăng nhập
+UI lại cho từng test. Context tạo state không ghi trace/video vì chứa bước nạp token.
+
+Playwright storage state không lưu sessionStorage. Trên BUGGY, fixture chỉ lưu khóa
+`auth-token` của origin cấu hình vào file tạm riêng; khôi phục bằng `add_init_script`
+trước khi ứng dụng chạy. Script kiểm tra origin trước khi ghi. PROD chỉ nạp storage
+state, không dùng chiến lược sessionStorage của BUGGY.
+
+State được gắn với cả `BASE_URL`, `API_URL` và `ROUTE_PREFIX`; cấu hình khác bị từ chối
+trước khi tạo context. Mỗi worker/browser có thư mục tạm riêng, mỗi lần chạy có đường
+dẫn mới. Hai file state được xóa ở teardown, kể cả khi test lỗi; nếu tiến trình bị
+dừng cưỡng bức thì thư mục tạm có thể còn lại và cần được dọn trước khi chia sẻ máy.
+
+`authenticated_context_factory` gọi fixture `new_context` của pytest-playwright,
+giữ cơ chế đóng context, trace và screenshot của plugin. Các fixture `page`, `context`,
+`browser`, `new_context` và `configure_playwright` không bị thay thế.
+Context ẩn danh không nhận auth state. Context xác thực dùng cùng user chỉ đọc;
+test sửa hồ sơ/giỏ hàng phải dùng tài khoản riêng từ `mutable_user`.
+
+```python
+from playwright.sync_api import expect
+from pages.login_page import LoginPage
+
+def test_account_page(logged_in_page, base_url, route_prefix):
+    account = LoginPage(logged_in_page, base_url, route_prefix).open('/account')
+    expect(account.account_title).to_have_text('My account')
+```
+
+### LoginPage
+
+`LoginPage` kế thừa BasePage, cung cấp `open_login()`, `fill_email()`,
+`fill_password()`, `submit()` và `login()`. Locator được khai báo trong constructor;
+assertion nằm trong test. Route `/auth/login` được ghép bằng BasePage hiện có.
+
+Locator được kiểm tra trên trình duyệt thật. Menu PROD dùng `nav-menu`, BUGGY dùng
+`nav-user-menu`; Page Object hỗ trợ cả hai, còn assertion vẫn kiểm cùng tên người dùng.
+Không dùng tài khoản chung để thử mật khẩu sai.
+
+### Bảo mật báo cáo và artifact
+
+`report_security.py` ghi nhớ credential do helper/API/LoginPage tạo trong bộ nhớ
+của worker. Hook `pytest_runtest_makereport` che các giá trị đó trong traceback/log,
+bao gồm JWT đầy đủ hoặc rút gọn, và làm sạch trace ZIP sau khi plugin lưu artifact.
+POST data dạng base64 cũng được xử lý. Ảnh và cấu trúc trace được giữ lại; nếu không
+làm sạch được trace, artifact bị xóa và test báo lỗi teardown.
+
+Đã chạy test lỗi có chủ đích ngoài suite chính trên mỗi môi trường: mỗi lần giữ được
+2 trace và 1 screenshot, JSON event trong trace đọc được, không tìm thấy password,
+token hoặc JWT rút gọn trong trace/HTML sau xử lý. Đây là kiểm chứng artifact, không
+tính vào 39 test hoặc số lỗi sản phẩm. File HTML giữ ảnh nhúng để đối chiếu:
+`report-artifact-probe-prod.html`, `report-artifact-probe-buggy.html` (được ignore).
+
+Quá trình ghi trace vẫn có dữ liệu thô trong thư mục tạm trước bước làm sạch.
+Chỉ chia sẻ artifact sau khi pytest kết thúc bình thường. Không bật debug log hoặc
+đưa password/token ra nội dung trang; bộ lọc không xử lý credential hiển thị thành ảnh.
+
+### Kết quả kiểm chứng #53/#48
+
+Ngày 07/12/2026, Python 3.12.10, Chromium, dependencies giữ nguyên:
+
+| Kiểm tra | PROD | BUGGY |
+|---|---|---|
+| Collection | 39 test | Cùng suite |
+| Toàn suite tuần tự | 39 passed | 35 passed, 4 failed |
+| Toàn suite song song `-n 2`, bản cuối | 39 passed | 35 passed, 4 failed |
+| 22 test baseline | Đạt | Đạt |
+| 4 test UI về auth state/context | Đạt | Đạt |
+| Chạy riêng test auth/anonymous | 1 passed | 1 passed |
+| Chạy riêng test login với email không tồn tại | 1 passed | 1 passed |
+| Hai test cách ly chạy đảo thứ tự trong cùng worker | 2 passed | 2 passed |
+| Skip/xfail | 0 | 0 |
+
+Fixture API và `configure_playwright` được đối chiếu AST với baseline: thân hàm và
+scope giữ nguyên. `api_support.py` chỉ bổ sung đăng ký giá trị nhạy cảm cho bộ lọc báo cáo.
+
+Sau khi đặt ba biến môi trường và `PYTHONUTF8=1`:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest --collect-only -q
+.\.venv\Scripts\python.exe -m pytest --browser chromium -q -n 2 --tracing retain-on-failure --screenshot only-on-failure --output=test-results/run-review --html=report-review.html --self-contained-html
+.\.venv\Scripts\python.exe -m pytest tests/ui/test_auth_state.py --browser chromium -q --output=test-results/auth-review
+.\.venv\Scripts\python.exe -m pytest tests/ui/test_login_page.py --browser chromium -q --tracing retain-on-failure --screenshot only-on-failure --output=test-results/login-review
+```
+
+Đổi tên `--output` và report cho mỗi lượt cần giữ bằng chứng. Plugin dọn thư mục output
+khi bắt đầu lượt mới; không chạy với output mặc định `test-results` khi cần giữ các
+thư mục bằng chứng nằm bên trong.
+
+| ID | Chức năng | Tiền điều kiện / input | Bước kiểm tra | Kết quả mong đợi |
+|---|---|---|---|---|
+| AUTH-01 | State giữa hai test | Session user và auth state | Mở account trong mỗi test, kiểm rồi ghi probe vào hai storage | Mỗi test bắt đầu không có probe cũ |
+| AUTH-02 | Context độc lập | Hai context từ cùng state | Xóa storage, đóng context đầu; reload context thứ hai | Context thứ hai vẫn mở My account |
+| AUTH-03 | Phiên ẩn danh | Auth fixture và page mặc định | Mở account trên cả hai page | Page ẩn danh chuyển về form login |
+| AUTH-04 | Ràng buộc môi trường | State và config khác base/API/prefix | Yêu cầu khôi phục state | Từ chối config khác trước khi dùng state |
+| AUTH-05 | Giới hạn origin | HTML cục bộ thay cho hai origin | Khôi phục BUGGY, mở origin đúng rồi origin khác | Chỉ origin cấu hình có auth-token |
+| AUTH-06 | Dọn state | Hai file state tạm | Gọi cleanup hai lần | File được xóa, cleanup lặp không lỗi |
+| AUTH-07 | Chiến lược PROD | Config PROD, context giả lập | Khôi phục session | Không thêm script sessionStorage |
+| LOGIN-01 | Đăng nhập hợp lệ | Tài khoản mới qua API | Nhập thông tin, submit | My account và tên QA Vu |
+| LOGIN-02 | Đăng nhập sai | Email ngẫu nhiên không tồn tại | Submit rồi thử mở account | Invalid email or password; vẫn về login |
+| LOGIN-03 | Validation | Thiếu email, thiếu password, cả hai trống | Submit từng bộ dữ liệu | Thông báo bắt buộc đúng từng trường |
+| SEC-01 | Che credential | Password/JWT trong thông báo | Chạy bộ lọc và kiểm tra trace ZIP giả lập | Giá trị được che, dữ liệu ảnh giữ nguyên |
+
+Bốn test đỏ trên BUGGY được ghi trong [báo cáo lỗi LoginPage](docs/BUG_REPORT.md),
+gộp thành hai nhóm hành vi. Phần #53 đạt kiểm chứng local; phần #48 chạy đạt PROD và
+phát hiện sai lệch trên BUGGY. Cần Phan review các thay đổi và tái hiện lỗi trước khi
+nghiệm thu GitHub; chưa đóng issue.
