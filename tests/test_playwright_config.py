@@ -3,6 +3,9 @@ import pytest
 from playwright.sync_api import expect
 
 
+pytestmark = pytest.mark.regression
+
+
 @pytest.mark.smoke
 def test_playwright_data_test_attribute_targets_expected_element(new_context):
     """Goal: select data-test. Precondition: autouse config. Expected: correct target in fresh contexts."""

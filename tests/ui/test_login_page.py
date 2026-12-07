@@ -7,6 +7,9 @@ from playwright.sync_api import expect
 from pages.login_page import LoginPage
 
 
+pytestmark = [pytest.mark.ui, pytest.mark.regression]
+
+
 def test_login_valid_account_displays_authenticated_identity(page, mutable_user, base_url, route_prefix):
     """Goal: verify login. Precondition: new private user. Expected: account page and correct user name."""
     __tracebackhide__ = True

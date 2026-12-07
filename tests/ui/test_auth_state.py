@@ -5,6 +5,9 @@ from playwright.sync_api import expect
 from pages.login_page import LoginPage
 
 
+pytestmark = [pytest.mark.ui, pytest.mark.regression]
+
+
 @pytest.mark.parametrize('run', [1, 2])
 def test_auth_fresh_test_context_starts_without_previous_changes(logged_in_page, base_url, route_prefix, run):
     """Goal: isolate tests. Precondition: restored session. Expected: account opens, no previous probe."""

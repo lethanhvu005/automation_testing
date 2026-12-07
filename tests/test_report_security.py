@@ -3,7 +3,12 @@ import base64
 import json
 import zipfile
 
+import pytest
+
 from report_security import redact_text, redact_trace, remember_secret
+
+
+pytestmark = pytest.mark.regression
 
 
 def test_report_redacts_password_and_dynamic_jwt():

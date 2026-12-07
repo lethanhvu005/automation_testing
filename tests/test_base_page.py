@@ -8,6 +8,9 @@ from playwright.sync_api import Page
 from pages.base_page import BasePage
 
 
+pytestmark = pytest.mark.regression
+
+
 @pytest.mark.parametrize('prefix,path,expected_suffix', [
     ('', '/', '/'),
     ('', 'auth/login', '/auth/login'),

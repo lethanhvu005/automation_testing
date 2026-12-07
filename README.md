@@ -12,6 +12,7 @@ BasePage điều hướng, browser auth state và LoginPage.
 | [#52](https://github.com/lethanhvu005/automation_testing/issues/52) | API context, tài khoản test và token fixtures | Vũ |
 | [#37](https://github.com/lethanhvu005/automation_testing/issues/37) | BasePage và smoke điều hướng PROD/BUGGY | Phan |
 | [#40](https://github.com/lethanhvu005/automation_testing/issues/40) | Fixture session/autouse cho test ID data-test | Phan |
+| [#41](https://github.com/lethanhvu005/automation_testing/issues/41) | Marker, test discovery và cấu hình đường dẫn feature BDD | Phan |
 | [#53](https://github.com/lethanhvu005/automation_testing/issues/53) | Auth state và context trình duyệt độc lập; chờ review | Vũ |
 | [#48](https://github.com/lethanhvu005/automation_testing/issues/48) | LoginPage và kiểm tra xác thực; chờ review | Vũ |
 
@@ -168,8 +169,8 @@ Không truyền URL tuyệt đối, URL dạng `//host` hoặc hash prefix vào 
 cấu hình môi trường quyết định origin và kiểu routing.
 
 BasePage chỉ chứa hành động điều hướng, không chứa assertion nghiệp vụ.
-Cấu hình test ID (#40) được bổ sung ở phần dưới. Marker/discovery mở rộng (#41),
-LoginPage (#48) và auth state (#53) tiếp tục ở các đầu việc tương ứng.
+Cấu hình test ID (#40) và marker/discovery (#41) được mô tả ở các phần dưới.
+LoginPage (#48) và auth state (#53) đã được tích hợp qua PR #62.
 
 ### Kiểm chứng #37
 
@@ -374,3 +375,111 @@ Bốn test đỏ trên BUGGY được ghi trong [báo cáo lỗi LoginPage](docs
 gộp thành hai nhóm hành vi. Phần #53 đạt kiểm chứng local; phần #48 chạy đạt PROD và
 phát hiện sai lệch trên BUGGY. Cần Phan review các thay đổi và tái hiện lỗi trước khi
 nghiệm thu GitHub; chưa đóng issue.
+
+## Marker và test discovery — issue #41
+
+Phan phụ trách [#41](https://github.com/lethanhvu005/automation_testing/issues/41).
+`pytest.ini` khai báo đủ sáu marker, bật `--strict-markers` và
+`--strict-config`. Marker hoặc tùy chọn cấu hình viết sai sẽ được báo lỗi.
+
+| Marker | Mục đích | Số test được chọn ở mốc #41 |
+|---|---|---:|
+| smoke | Kiểm tra nhanh đại diện cho cấu hình, API auth và điều hướng | 6 |
+| regression | Chạy lại hành vi và kiểm tra nền tảng đang có | 39 |
+| api | Gọi API Toolshop thật; có thể tạo tài khoản riêng | 4 |
+| ui | Kiểm thử giao diện Toolshop qua Page Object | 11 |
+| route | Chặn request hoặc giả lập phản hồi | 0, sẽ bổ sung ở #46/#57 |
+| bdd | Luồng nghiệp vụ bằng pytest-bdd | 0, sẽ bổ sung ở #46/#57 |
+
+Các nhóm có thể giao nhau: một test có thể vừa `ui`, vừa `regression`,
+vừa `smoke`; không cộng các cột marker thành số test duy nhất.
+Test nền tảng ở `tests/test_*.py` dùng marker `regression`.
+Các module `tests/ui/` dùng `ui, regression`; `tests/api/` dùng
+`api, regression`. Smoke được gắn riêng vào các test đại diện đã có.
+
+### Quy ước và phạm vi thu thập
+
+- Tệp: `test_<chuc_nang>.py`; hàm:
+  `test_<chuc_nang>_<kich_ban>_<ket_qua_mong_doi>`; lớp test nếu dùng bắt đầu `Test`.
+- Mỗi test có docstring mục tiêu, tiền điều kiện, kết quả mong đợi.
+- Chạy mặc định từ repo thu thập trong `tests/`, gồm kiểm tra nền tảng,
+  `tests/ui/`, `tests/api/`, `tests/bdd/`.
+- `python_files = test_*.py` và `python_functions = test_*` quy định
+  discovery. `norecursedirs` loại thư mục môi trường/cache/output và các
+  bài thực hành `buoi*`, `clinic`, `exercises`.
+- Test lỗi hoặc TODO ở các thư mục suite chính vẫn được phát hiện và phải
+  hoàn thiện. Không dùng lọc marker, skip hoặc đổi assertion để che lỗi BUGGY.
+- Tên hàm, docstring, decorator parametrize và assertion hiện có được giữ
+  nguyên; thay đổi test chỉ thêm marker cấp module, cùng import pytest khi cần.
+- Các tệp test nên có tên riêng để tránh trùng tên module khi pytest import.
+
+Ví dụ module UI:
+
+```python
+import pytest
+
+pytestmark = [pytest.mark.ui, pytest.mark.regression]
+```
+
+Module API dùng `api, regression`; module BDD dùng `bdd, regression`.
+Test mock giao diện bổ sung `route` cùng `ui, regression`.
+Khai báo marker mới trong pytest.ini trước khi sử dụng.
+
+### Cấu trúc BDD
+
+```text
+tests/bdd/
+  features/                 # các tệp .feature
+  step_defs/test_*.py        # runner và step definitions
+```
+
+`bdd_features_base_dir = tests/bdd/features` tính từ pytest root.
+Trong runner dùng `@scenario('ten.feature', 'Ten scenario')` hoặc
+`scenarios('ten.feature')`; step gọi Page Object đã có. Đặt runner
+`test_*.py` để pytest phát hiện, không ánh xạ cùng scenario ở hai runner.
+Hai thư mục được giữ bằng `.gitkeep`; phần BDD nghiệp vụ thực hiện ở #46/#57.
+
+### Lệnh chạy theo nhóm
+
+Sau khi chọn BASE_URL/API_URL/ROUTE_PREFIX và bật UTF-8:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest --collect-only -q
+.\.venv\Scripts\python.exe -m pytest -m smoke --browser chromium -q
+.\.venv\Scripts\python.exe -m pytest -m regression --browser chromium -q
+.\.venv\Scripts\python.exe -m pytest -m api -q
+.\.venv\Scripts\python.exe -m pytest -m ui --browser chromium -q
+
+# Nền tảng không gọi website/API công khai; một số test vẫn cần Chromium.
+.\.venv\Scripts\python.exe -m pytest -m "not (ui or api)" --browser chromium -q
+```
+
+Chưa có test `route` hoặc `bdd` nghiệp vụ ở mốc này; chọn riêng nhóm
+rỗng sẽ trả exit code 5 của pytest. Khi thêm test, cập nhật số lượng ở trên.
+
+### Kiểm chứng #41
+
+Ngày 07/12/2026, Python 3.12, Chromium, dependencies giữ nguyên:
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Collection so với main trước thay đổi | Cùng 39 node, không mất/trùng/đổi tên test |
+| Full suite PROD | 39 passed |
+| Smoke PROD | 6 passed, 33 deselected |
+| Smoke BUGGY, chỉ đổi cấu hình | 6 passed, 33 deselected |
+| Kiểm tra discovery/BDD trong project tạm | 3 passed: 1 test thường và 2 dòng Examples |
+| Marker viết sai trong project tạm | Collection từ chối đúng, exit 2 |
+| Đối chiếu AST các hàm/lớp test | Giữ nguyên nội dung và decorator cũ |
+
+Project tạm dùng đúng cấu hình mới để xác minh bài thực hành/tệp sai tên
+không được thu thập và runner lồng trong step_defs tìm được feature.
+Các ca giả lập này không đưa vào repo hay tính là BDD nghiệp vụ đã hoàn thành.
+Lần kiểm chứng #41 chạy full PROD và smoke trên hai môi trường; kết quả
+full BUGGY cùng các lỗi LoginPage được theo dõi tại [BUG_REPORT](docs/BUG_REPORT.md).
+
+Môi trường kiểm chứng là venv Python 3.12 và browser tạm đã chuẩn bị.
+Codex hỗ trợ Phan cấu hình discovery/marker và tài liệu #41; Vũ review chéo
+trước khi merge. CI ba trình duyệt tiếp tục ở #43.
+
+Tham khảo: [pytest configuration](https://docs.pytest.org/en/stable/reference/reference.html#configuration-options),
+[pytest-bdd feature paths](https://pytest-bdd.readthedocs.io/en/stable/#feature-file-paths).

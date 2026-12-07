@@ -2,7 +2,7 @@
 import pytest
 from api_support import request_json
 
-pytestmark = pytest.mark.api
+pytestmark = [pytest.mark.api, pytest.mark.regression]
 
 
 @pytest.mark.smoke
