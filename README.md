@@ -483,3 +483,15 @@ trước khi merge. CI ba trình duyệt tiếp tục ở #43.
 
 Tham khảo: [pytest configuration](https://docs.pytest.org/en/stable/reference/reference.html#configuration-options),
 [pytest-bdd feature paths](https://pytest-bdd.readthedocs.io/en/stable/#feature-file-paths).
+
+### CartPage và ContactPage — #49/#50
+
+Bổ sung POM cho đọc/cập nhật/xóa giỏ hàng và gửi Contact với tệp `.txt` 0 byte.
+Baseline `5b82854`; collection hiện tại 54 test. Full PROD đạt 54/54; BUGGY đạt 46,
+lỗi 8 (4 lỗi Login đã biết và 4 ca mới thuộc 3 nhóm lỗi Cart/Contact). Sáu UI test mới
+chạy song song với hai worker đạt trên PROD. Không đổi assertion giữa hai môi trường.
+
+Chi tiết phương thức, kết quả, artifact và giới hạn tích hợp ProductPage #38:
+[bàn giao #49/#50](docs/ISSUES_49_50.md). Bằng chứng lỗi:
+[BUG_REPORT](docs/BUG_REPORT.md). Phần #49/#50 được bàn giao trên branch
+`feat/49-50-cart-contact` để Phan review trước khi merge.
