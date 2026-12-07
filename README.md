@@ -1,7 +1,7 @@
 # Toolshop Automation Testing
 
 Bộ kiểm thử sử dụng Python 3.12, Playwright và Pytest. Phần bàn giao hiện tại
-gồm cấu hình PROD/BUGGY, API context, đăng ký tài khoản test và xác thực Bearer token.
+gồm cấu hình PROD/BUGGY, API context, đăng ký tài khoản test, xác thực Bearer token và BasePage điều hướng.
 
 ## Phạm vi bàn giao
 
@@ -9,9 +9,10 @@ gồm cấu hình PROD/BUGGY, API context, đăng ký tài khoản test và xác
 |---|---|---|
 | [#54](https://github.com/lethanhvu005/automation_testing/issues/54) | Dependencies, cấu hình môi trường và hướng dẫn cài đặt | Vũ |
 | [#52](https://github.com/lethanhvu005/automation_testing/issues/52) | API context, tài khoản test và token fixtures | Vũ |
+| [#37](https://github.com/lethanhvu005/automation_testing/issues/37) | BasePage và smoke điều hướng PROD/BUGGY | Phan |
 
 Phần thay đổi được gửi review tại [PR #59](https://github.com/lethanhvu005/automation_testing/pull/59).
-Phan phụ trách review chéo. POM/UI, storage state, BDD và CI được triển khai ở các đầu việc tiếp theo.
+PR #59 đã merge; Phan đã review chéo. BasePage và navigation smoke được bổ sung ở #37; POM chức năng, storage state, BDD và CI tiếp tục ở các đầu việc sau.
 
 ## Kết quả kiểm thử
 
@@ -33,6 +34,7 @@ chưa bao phủ toàn bộ yêu cầu kiểm thử của đồ án.
 ## Cài đặt trên Windows
 
 ```powershell
+$env:PYTHONUTF8=1
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
@@ -127,3 +129,74 @@ PROD nhận address object; BUGGY nhận address chuỗi cùng city/state/countr
 
 Codex hỗ trợ xây dựng cấu hình, API fixtures, test kiểm chứng và tài liệu cho #54/#52.
 Vũ phụ trách phần code bàn giao; Phan review chéo theo phân công.
+
+## BasePage — issue #37
+
+Phan phụ trách [#37](https://github.com/lethanhvu005/automation_testing/issues/37).
+Lớp `pages.base_page.BasePage` nhận `page`, `base_url` và `route_prefix`
+từ các fixture hiện có; không tự tạo cấu hình hay viết cứng hostname.
+
+```python
+from pages.base_page import BasePage
+
+app = BasePage(page, base_url, route_prefix).open('/auth/login')
+```
+
+Page Object con có thể kế thừa BasePage và gọi
+`super().open('/auth/login')`. `open()`, `reload()`, `go_back()` trả lại
+chính Page Object để nối hành động. Các thao tác chờ `domcontentloaded`;
+test dùng `expect()` để chờ và kiểm tra trạng thái cụ thể sau đó.
+Không dùng `networkidle` hoặc sleep để chờ mọi request nền kết thúc.
+
+`url_for(path)` nhận đường dẫn tương đối của ứng dụng, chấp nhận có hoặc
+không có dấu `/` đầu. Với ROUTE_PREFIX rỗng, đường dẫn là `/auth/login`;
+với ROUTE_PREFIX `/#`, đường dẫn là `/#/auth/login`. Query string được giữ.
+Không truyền URL tuyệt đối, URL dạng `//host` hoặc hash prefix vào `path`;
+cấu hình môi trường quyết định origin và kiểu routing.
+
+BasePage chỉ chứa hành động điều hướng, không chứa assertion nghiệp vụ.
+Cấu hình test ID (#40), marker/discovery mở rộng (#41), LoginPage (#48)
+và auth state (#53) được thực hiện ở đầu việc tương ứng.
+
+### Kiểm chứng #37
+
+Kết quả local ngày 07/12/2026, Python 3.12, đúng phiên bản requirements:
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `pip check` | Không có xung đột |
+| Offline: cấu hình, API helper cũ và BasePage mới | 15 passed |
+| Chromium PROD: trang chủ và login | 2 passed |
+| Chromium BUGGY: cùng hai đường dẫn, chỉ đổi cấu hình | 2 passed |
+
+Môi trường Python 3.11 cũ ở thư mục cha không khởi chạy được, nên lần kiểm
+chứng này sử dụng một venv Python 3.12 và browser đúng phiên bản ở thư mục tạm.
+Khi chạy lại, tạo venv theo hướng dẫn Windows, bật `PYTHONUTF8=1` và cài
+Chromium cho đúng phiên bản Playwright. Không cần sửa requirements.
+
+Các lệnh dưới đây chạy trong thư mục repo, sau khi chọn môi trường:
+
+```powershell
+# Kiểm tra offline, không gọi site/API.
+.\.venv\Scripts\python.exe -m pytest tests/test_config.py tests/test_api_support.py tests/test_base_page.py -q
+
+# Chỉ kiểm tra UI navigation, không tạo tài khoản hay đổi dữ liệu.
+.\.venv\Scripts\python.exe -m pytest tests/ui/test_navigation_smoke.py --browser chromium -q --tracing retain-on-failure --screenshot only-on-failure --html=report-navigation.html --self-contained-html
+```
+
+Lặp lệnh UI sau khi đổi BASE_URL/API_URL/ROUTE_PREFIX sang BUGGY.
+`pytest -m "not api"` hiện gồm cả navigation UI, nên cần site hoạt động;
+dùng danh sách tệp offline ở trên khi cần kiểm tra không có mạng.
+Smoke này kiểm URL và tiêu đề ứng dụng; chưa thay thế các test chức năng
+hoặc yêu cầu full suite/CI ba trình duyệt của đồ án.
+
+| ID | Chức năng | Mô tả / tiền điều kiện | Bước thực hiện | Input | Kết quả mong đợi |
+|---|---|---|---|---|---|
+| BP-OFF-01 | Ghép URL | Cấu hình origin hợp lệ, Page giả lập | Khởi tạo BasePage, mở đường dẫn, kiểm lệnh navigation | Sáu bộ path/prefix, gồm query và dấu slash | URL thường/hash đúng, không lặp slash ở chỗ nối |
+| BP-OFF-02 | Ràng buộc path | Origin do cấu hình quyết định | Truyền đường dẫn không hợp lệ | URL tuyệt đối, network-path, fragment | ValueError, không gọi browser navigation |
+| BP-UI-01 | Mở trang chủ | Site đã cấu hình hoạt động | BasePage.open('/'), kiểm URL và tiêu đề | BASE_URL, ROUTE_PREFIX | Đúng trang Toolshop |
+| BP-UI-02 | Mở login | Site đã cấu hình hoạt động | BasePage.open('/auth/login'), kiểm URL và tiêu đề | Cùng path cho PROD/BUGGY | Đúng URL login và tiêu đề Toolshop |
+
+Codex hỗ trợ Phan triển khai BasePage, kiểm chứng và tài liệu #37.
+Vũ review chéo phần này trước khi merge. Kết quả ở trên chỉ nghiệm thu
+phạm vi điều hướng #37; CI và các chức năng khác tiếp tục theo issue riêng.
