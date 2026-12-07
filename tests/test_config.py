@@ -3,6 +3,9 @@ import pytest
 from settings import load_settings
 
 
+pytestmark = pytest.mark.regression
+
+
 @pytest.mark.smoke
 @pytest.mark.parametrize('prefix', ['', '/#'])
 def test_config_shell_values_override_dotenv(monkeypatch, tmp_path, prefix):

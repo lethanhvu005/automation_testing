@@ -8,6 +8,9 @@ import pytest
 from browser_auth import AuthState
 
 
+pytestmark = pytest.mark.regression
+
+
 @pytest.mark.parametrize('field,value', [('base_url', 'http://localhost:9010'),
                                         ('api_url', 'http://localhost:9011'),
                                         ('route_prefix', '/#')])

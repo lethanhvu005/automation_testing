@@ -7,6 +7,9 @@ from playwright.sync_api import expect
 from pages.base_page import BasePage
 
 
+pytestmark = [pytest.mark.ui, pytest.mark.regression]
+
+
 @pytest.mark.smoke
 @pytest.mark.parametrize('path', ['/', '/auth/login'])
 def test_navigation_configured_path_opens_toolshop(

@@ -4,6 +4,9 @@ import pytest
 from api_support import User, request_json, login_token
 
 
+pytestmark = pytest.mark.regression
+
+
 @pytest.mark.parametrize('status,body', [(500, {}), (200, [])])
 def test_api_invalid_response_disposes_without_leaking_body(status, body):
     """Goal: safe failures. Precondition: invalid response. Expected: disposed, no raw secret."""
