@@ -112,8 +112,11 @@ class ProductPage(BasePage):
         return self
 
     def add_to_cart(self, quantity: int = 1) -> Self:
-        """Use only with a private mutable user; tests verify message and totals."""
+        """Use a private user or anonymous context; tests verify message and totals."""
         self.set_quantity(quantity)
+        # A prior toast can survive navigation; wait for its lifecycle to finish
+        # so this call observes its own notification, including repeated adds.
+        self.notification.wait_for(state='hidden')
         self.add_to_cart_button.click()
         self.notification.wait_for(state='visible')
         return self

@@ -5,8 +5,8 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from pages.base_page import BasePage
-from pages.cart_page import CartPage, parse_money
+from pages.cart_page import CartPage
+from pages.product_page import ProductPage
 
 pytestmark = [pytest.mark.ui, pytest.mark.regression]
 
@@ -17,10 +17,10 @@ def populated_cart(page, api_context, base_url, route_prefix):
 
 
 def _populate_cart(page, api_context, base_url, route_prefix, item_count=2):
-    """Temporary UI setup pending ProductPage #38; only catalog reads use the API.
+    """Use ProductPage #38 to populate a private anonymous cart through the UI.
 
-    Anonymous carts are owned by the fresh function-scoped page context, never
-    by a shared session account. Product selectors are confined to this helper.
+    Only catalog reads use the API. Every cart belongs to a fresh function-scoped
+    browser context, never to the shared read-only session account.
     """
     response = api_context.get('/products')
     try:
@@ -32,15 +32,15 @@ def _populate_cart(page, api_context, base_url, route_prefix, item_count=2):
                  and p.get('stock', 99) >= 3]
     chosen = list({p['name']: p for p in available}.values())[:item_count]
     assert len(chosen) == item_count, 'Setup needs distinct available catalog products'
-    app = BasePage(page, base_url, route_prefix)
+    product_page = ProductPage(page, base_url, route_prefix)
     prices = {}
     for count, product in enumerate(chosen, start=1):
-        app.open('/product/' + str(product['id']))
-        expect(page.get_by_test_id('product-name')).to_have_text(
+        product_page.open_by_id(product['id'])
+        expect(product_page.name).to_have_text(
             re.compile(r'^\s*' + re.escape(product['name']) + r'\s*$'))
-        prices[product['name']] = parse_money(page.get_by_test_id('unit-price').inner_text())
-        page.get_by_test_id('add-to-cart').click()
-        expect(page.get_by_test_id('cart-quantity')).to_have_text(str(count), timeout=15_000)
+        prices[product['name']] = product_page.read_details().price
+        product_page.add_to_cart()
+        expect(product_page.cart_quantity).to_have_text(str(count), timeout=15_000)
     return CartPage(page, base_url, route_prefix).open_cart(), prices
 
 

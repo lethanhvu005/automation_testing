@@ -500,9 +500,9 @@ Chi tiết phương thức, kết quả, artifact và giới hạn tích hợp P
 ## HomePage và ProductPage — issue #38
 
 Phan phụ trách [#38](https://github.com/lethanhvu005/automation_testing/issues/38).
-Baseline triển khai là `a0d5a4a` của #41, bao gồm BasePage, cấu hình data-test
-và fixture API/auth/LoginPage hiện có. Nhánh #38 dựa trên #41; khi PR #63
-được merge cần cập nhật nhánh theo main trước khi mở PR #38.
+Baseline triển khai là `a0d5a4a` của #41. Ngày 08/12/2026, nhánh #38 đã
+được cập nhật theo main `7a407af`, gồm PR #63 và CartPage/ContactPage từ PR #64.
+Helper dựng giỏ của #49 đã chuyển sang ProductPage; assertion giỏ hàng giữ nguyên.
 
 ### Thành phần và giao diện bàn giao
 
@@ -547,7 +547,7 @@ Giá được đọc từ giao diện bằng Decimal; không cố định ID, gi
 - Metadata `last_products` là snapshot công khai của lượt catalogue cuối,
   giúp test kiểm category/brand của chính các card đang hiển thị.
 
-### Cách dùng và phần Vũ tiếp tục
+### Cách dùng và tích hợp với phần của Vũ
 
 ```python
 home = HomePage(page, base_url, route_prefix).open()
@@ -559,12 +559,12 @@ details = product.read_details()
 
 Test ghi giỏ dùng `mutable_user`, đăng nhập bằng LoginPage và đợi My account
 trước khi mở catalogue. Không dùng session user quy ước chỉ đọc để ghi giỏ.
-Vũ có thể dùng ProductPage trên cùng `page`, sau đó triển khai CartPage cho
-`/checkout` thông qua BasePage; route prefix xử lý khác biệt hash.
+CartPage của Vũ từ PR #64 dùng ProductPage trên cùng `page` để dựng giỏ
+ẩn danh trong context riêng. `/checkout` vẫn dùng BasePage và route prefix hiện có.
 
 `add_to_cart()` cung cấp hành động và locator thông báo/badge.
 Kiểm dòng giỏ, sửa/xóa sản phẩm, tính tổng và nghiệp vụ CartPage vẫn thuộc Vũ.
-#38 không import CartPage chưa triển khai, không sửa fixture của Vũ.
+#38 không tạo phụ thuộc vòng giữa ProductPage và CartPage, không sửa fixture của Vũ.
 
 ### Bảng test case #38
 
@@ -618,3 +618,31 @@ Sau khi chọn PROD/BUGGY như hướng dẫn, chạy:
 
 Codex hỗ trợ Phan triển khai POM, dữ liệu, test, kiểm chứng và tài liệu #38.
 Vũ review chéo giao diện bàn giao và các lỗi mới trước khi chốt nghiệm thu.
+
+### Cập nhật tích hợp #38 với PR #64 — 08/12/2026
+
+Main đã pull đến `7a407af`; giữ đủ tài liệu và ảnh của cả hai thành viên.
+Helper `_populate_cart` chuyển từ locator tạm sang ProductPage; bốn assertion
+nghiệp vụ CartPage giữ nguyên. Context giỏ ẩn danh vẫn độc lập từng test.
+
+Hai điểm setup đã sửa: chờ toast cũ ẩn trước lần Add tiếp theo để không có hai
+alert trùng locator; chọn sản phẩm còn hàng cho quantity/cart vì sản phẩm đầu
+BUGGY hiện có stock 0. Không sửa expected, không dùng skip/xfail hoặc rerun.
+Các lỗi setup ở vòng đầu không tính là lỗi sản phẩm.
+
+| Kiểm chứng cuối, Chromium, 2 worker | Kết quả |
+|---|---|
+| Full PROD | **66 passed**, 92.62 giây |
+| Full BUGGY, cùng source/assertion | **53 passed, 13 failed**, 109.50 giây |
+| Error / skip | 0 / 0 trên cả hai môi trường |
+
+13 test đỏ thuộc 10 nhóm hành vi đã có trong BUG_REPORT: Login 4 test/2 nhóm,
+catalogue 3/3, product 2/2, cart 3/2, contact 1/1. Vẫn chờ review chéo,
+không xem số nhóm quan sát là kết quả chấm điểm đã xác nhận.
+
+Báo cáo: `test-results/integration-38-64-prod-final-20261208.html` và
+`test-results/integration-38-64-buggy-final-20261208.html`; thư mục artifact
+cùng tên bỏ đuôi `.html`. BUGGY có 13 ảnh và 18 trace; quét mẫu JWT và mật khẩu
+sinh mới không thấy khớp. Các output được ignore. Lệnh chạy như full suite phía
+trên, chọn output riêng từng môi trường. Đây là kiểm chứng local Chromium;
+CI ba browser vẫn thuộc #43.

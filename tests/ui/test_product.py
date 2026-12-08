@@ -31,7 +31,12 @@ def test_product_open_by_dynamic_id_loads_correct_details(page, base_url, route_
 def test_product_quantity_buttons_update_selected_quantity(page, base_url, route_prefix):
     """Goal: edit quantity. Precondition: available product. Expected: fill/increase/decrease affect the displayed value."""
     home = HomePage(page, base_url, route_prefix).open()
-    product = home.open_product(home.read_products()[0].name)
+    available_ids = {str(item['id']) for item in home.last_products
+                     if not item.get('is_rental') and item.get('in_stock', True)
+                     and item.get('stock', 99) >= 3}
+    selected = next((item for item in home.read_products() if item.product_id in available_ids), None)
+    assert selected is not None, 'Quantity/cart checks need an available product with stock >= 3'
+    product = home.open_product(selected.name)
     product.set_quantity(2).increase_quantity()
     expect(product.quantity).to_have_value('3')
     product.decrease_quantity()

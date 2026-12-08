@@ -239,3 +239,29 @@ là năm nhóm hành vi để review chéo. Không cộng mỗi bộ dữ liệu
 - Các khác biệt không tính lỗi: QUERY/GET, hash route, ID chuỗi/số, tên brand khác, và điều hướng lại cùng URL hash. POM/config đã xử lý chúng, test dùng cùng assertion.
 - Dữ liệu public có thể thay đổi; không assert tổng số sản phẩm, ID, số brand hoặc giá cố định. Các số ở báo cáo là giá thực tế tại lần tái hiện, không phải hằng số trong test.
 - Không có skip/xfail hoặc đổi assertion để làm BUGGY xanh. Một test quantity dừng ở nút tăng không được tính thêm một lỗi thứ hai cho nút giảm.
+
+## Kiểm chứng sau tích hợp #38 + PR #64 — 08/12/2026
+
+Main baseline `7a407af`, cùng code/assertion, Chromium với 2 worker:
+PROD **66 passed**; BUGGY **53 passed, 13 failed**, không error/skip.
+Các mục phía trên giữ nguyên bằng chứng của lần phát hiện ban đầu.
+
+| Nhóm lỗi | Số test đỏ trong lần tích hợp |
+|---|---:|
+| LOGIN-BUG-01 / LOGIN-BUG-02 | 1 / 3 |
+| CAT-BUG-01 / CAT-BUG-02 / CAT-BUG-03 | 1 / 1 / 1 |
+| PRODUCT-BUG-01 / PRODUCT-BUG-02 | 1 / 1 |
+| CART-BUG-01 / CART-BUG-02 | 2 / 1 |
+| CONTACT-BUG-01 | 1 |
+
+Setup đã xử lý toast cũ còn tồn tại và không chọn hàng hết stock cho quantity/cart.
+Trong lần cuối, Pliers thay sản phẩm hết hàng: quantity vẫn 2 sau nút tăng;
+cart subtotal 0 thay vì 12.01, cập nhật quantity 3 vẫn subtotal 0. Đây là số liệu
+quan sát, không phải giá/ID cố định trong test. Không cộng lỗi setup vòng trước
+vào 10 nhóm hành vi và không nhân số lượng lỗi theo số test đỏ.
+
+Bằng chứng cuối ở `test-results/integration-38-64-buggy-final-20261208.html`
+và thư mục cùng tên bỏ `.html`: 13 ảnh, 18 trace. Trace qua hook hiện có và
+quét thêm mẫu JWT/mật khẩu sinh mới không thấy khớp. Output local được ignore.
+Báo cáo PROD ở `test-results/integration-38-64-prod-final-20261208.html`.
+Chưa thay thế review chéo hoặc bằng chứng CI ba browser.
