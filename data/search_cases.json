@@ -1,0 +1,17 @@
+[
+  {
+    "id": "pliers",
+    "keyword": "pliers",
+    "expected_kind": "found"
+  },
+  {
+    "id": "hammer",
+    "keyword": "hammer",
+    "expected_kind": "found"
+  },
+  {
+    "id": "missing",
+    "keyword": "zzqa_no_product_20261207_79q",
+    "expected_kind": "empty"
+  }
+]
