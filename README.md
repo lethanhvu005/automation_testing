@@ -11,6 +11,7 @@ BasePage điều hướng, browser auth state và LoginPage.
 | [#54](https://github.com/lethanhvu005/automation_testing/issues/54) | Dependencies, cấu hình môi trường và hướng dẫn cài đặt | Vũ |
 | [#52](https://github.com/lethanhvu005/automation_testing/issues/52) | API context, tài khoản test và token fixtures | Vũ |
 | [#37](https://github.com/lethanhvu005/automation_testing/issues/37) | BasePage và smoke điều hướng PROD/BUGGY | Phan |
+| [#39](https://github.com/lethanhvu005/automation_testing/issues/39) | Footer component, popup GitHub và kiểm tra trang gốc tiếp tục hoạt động | Phan |
 | [#40](https://github.com/lethanhvu005/automation_testing/issues/40) | Fixture session/autouse cho test ID data-test | Phan |
 | [#41](https://github.com/lethanhvu005/automation_testing/issues/41) | Marker, test discovery và cấu hình đường dẫn feature BDD | Phan |
 | [#42](https://github.com/lethanhvu005/automation_testing/issues/42) | Git ignore, PR template và quy trình review chéo; chờ CI/bảo vệ main | Phan |
@@ -512,3 +513,110 @@ Ngày 08/12/2026 đã có 6 PR merge và commit của cả hai người; GitHub 
 có lượt chạy, main chưa được bảo vệ. Phan có quyền push nhưng không có admin.
 Chưa nghiệm thu #42 cho đến khi có PR được Vũ Approve, CI từ #43 và cấu hình
 bảo vệ nhánh thực tế. Không đóng issue chỉ vì đã có template.
+
+## Footer và tab GitHub — issue #39
+
+Phan phụ trách [#39](https://github.com/lethanhvu005/automation_testing/issues/39).
+Nhánh `feat/39-footer-new-tab` dựa trên main `8cc58bf`; PR #66 của #38 còn
+chờ review tại thời điểm bắt đầu triển khai. Thành phần này dùng được với các
+Page Object hiện có và tiếp tục dùng cho ca navigation của #46.
+
+### Thành phần bàn giao
+
+| Thành phần | Giao diện / trách nhiệm |
+|---|---|
+| `pages/components/footer.py` | `Footer(page)`, locator `root` theo role contentinfo; `github_link` theo data-test footer-learn-github bên trong footer |
+| `Footer.open_github() -> Page` | Đăng ký `page.expect_popup()` trước khi click; chờ domcontentloaded rồi trả popup để test kiểm chứng và đóng |
+| `tests/ui/test_navigation.py` | Một ca UI/regression kiểm tra tab mới và tiếp tục thao tác trên trang gốc |
+| `pages/components/__init__.py` | Khởi tạo package component dùng chung |
+
+Footer là component được ghép với Page, không tự tạo context hoặc cấu hình URL.
+Điều hướng Toolshop dùng BasePage và BASE_URL/ROUTE_PREFIX từ fixture; phần kiểm
+tra tương tác sau popup tái sử dụng LoginPage. Locator nằm trong POM/component,
+assertion nằm trong test. API/auth fixtures và cấu hình pytest giữ nguyên.
+
+Khảo sát trực tiếp cả PROD và BUGGY cho thấy link có target `_blank`, rel
+`noopener`, cùng đích `https://github.com/testsmith-io/practice-software-testing`.
+Test chốt URL ngoài này làm expected; BASE_URL/API_URL vẫn cấu hình ứng dụng
+Toolshop. Link được click thật, popup được Playwright ghi nhận qua expect_popup.
+`popup.opener()` kiểm tra quan hệ Page trong Playwright.
+
+### Bảng test case #39
+
+| ID | Chức năng / mô tả | Tiền điều kiện | Input | Các bước | Kết quả mong đợi |
+|---|---|---|---|---|---|
+| F39-UI-01 | GitHub mở tab mới, trang gốc tiếp tục hoạt động | Context mới, site theo cấu hình sẵn sàng và GitHub truy cập được | URL GitHub đã khảo sát; email giả footer-navigation@example.com | Mở home; kiểm href/target; gọi open_github; kiểm Page mới/opener/URL; kiểm URL và footer trang gốc; đóng popup trong finally; dùng LoginPage mở login và điền email | Popup khác Page gốc, đúng repo GitHub; trang gốc vẫn ở home trước khi điều hướng; popup đóng; Page gốc còn mở, đi đúng login URL và ô email nhận đúng giá trị |
+
+Test có docstring mục tiêu/tiền điều kiện/kết quả mong đợi, marker `ui` và
+`regression`; dùng context function-scoped hiện có. Dùng cùng source và assertion
+cho PROD/BUGGY, chỉ đổi ba biến cấu hình. Thao tác email chỉ điền form.
+
+### Kiểm chứng #39
+
+Ngày 08/12/2026, Python 3.12.10, Chromium, dependencies theo requirements:
+
+| Lần chạy | Kết quả | Thời gian |
+|---|---|---|
+| Riêng F39-UI-01, PROD | **1 passed**, có HTML/trace/screenshot | 6.47 giây |
+| Riêng F39-UI-01, BUGGY | **1 passed**, cùng source/assertion, có HTML/trace/screenshot | 6.03 giây |
+| Full PROD, vòng đầu | 50 passed, 1 failed, 4 errors | 52.27 giây |
+| Full PROD, kiểm tra lại sau sự cố API/dữ liệu | **55 passed** | 80.98 giây |
+| Full BUGGY | **47 passed, 8 failed**, không error/skip | 68.28 giây |
+
+Full suite của nhánh này gồm 54 test main và 1 test mới; 12 node #38 còn trên PR
+riêng nên chưa nằm trong số 55. Tám ca đỏ BUGGY thuộc Login 4, Cart 3, Contact 1
+đã ghi nhận trong BUG_REPORT. F39-UI-01 đạt cả trong full suite hai môi trường.
+
+Vòng PROD đầu: Login gặp GET /users/me trả 500; Cart gặp POST /carts trả 500
+và catalogue không đủ hàng cho setup. ID catalogue quan sát đổi từ tiền tố
+`01M99JMT` sang `01M99P33`, có dấu hiệu dữ liệu public được khởi tạo lại.
+Sau khi API products trả 200 và có đủ sản phẩm, chạy lại toàn suite bằng cùng
+source/assertion đạt 55/55. Giữ riêng báo cáo vòng đầu để đối chiếu. Không thay
+test Login/Cart hoặc bật rerun/skip/xfail trong #39.
+
+Bằng chứng local được ignore:
+
+- `test-results/issue39-prod-20261208.html`, `test-results/issue39-buggy-20261208.html`: báo cáo ca mới; artifact nằm trong thư mục cùng tên bỏ .html.
+- Mỗi môi trường có một trace.zip và một test-finished-1.png. Trace ghi home Toolshop, tab GitHub, rồi login Toolshop trên Page gốc; quét mẫu JWT/mật khẩu sinh mới không thấy khớp.
+- `test-results/issue39-full-prod-20261208.html`: vòng PROD đầu có sự cố.
+- `test-results/issue39-full-prod-recheck-20261208.html`: full PROD 55 passed.
+- `test-results/issue39-full-buggy-20261208.html`: full BUGGY; trace/ảnh lỗi nằm trong thư mục cùng tên bỏ .html.
+
+Chọn môi trường theo hướng dẫn BASE_URL/API_URL/ROUTE_PREFIX phía trên, rồi chạy:
+
+```powershell
+# Ca mới: lưu cả trace và screenshot khi pass để review quan hệ hai Page.
+.\.venv\Scripts\python.exe -m pytest tests/ui/test_navigation.py --browser chromium -q --tracing on --screenshot on --html=report-footer.html --self-contained-html --output=test-results/footer-review
+
+# Full suite: giữ trace và screenshot khi lỗi; dùng output riêng từng môi trường.
+.\.venv\Scripts\python.exe -m pytest --browser chromium -q -n 2 --tracing retain-on-failure --screenshot only-on-failure --html=report-footer-full.html --self-contained-html --output=test-results/footer-full
+
+# Xem trace ca mới đã ghi trong lần kiểm chứng.
+$footerTrace = Get-ChildItem test-results/issue39-prod-20261208 -Recurse -Filter trace.zip | Select-Object -First 1 -ExpandProperty FullName
+.\.venv\Scripts\python.exe -m playwright show-trace $footerTrace
+```
+
+Các lần chạy dùng venv Python 3.12 và Chromium tạm đã chuẩn bị; khi cài mới dùng
+hướng dẫn Windows trong README. Chưa có bằng chứng CI ba browser; phần này thuộc #43.
+Codex hỗ trợ Phan khảo sát DOM, triển khai component/test, chạy kiểm chứng và viết
+tài liệu #39. Vũ review chéo trước khi merge; chỉ đóng issue khi đủ nghiệm thu.
+
+### Ảnh minh chứng review #39
+
+Ảnh bổ sung ngày 08/12/2026 được chụp trực tiếp khi chạy lại đúng luồng F39-UI-01
+bằng BasePage, Footer và LoginPage. Cả PROD và BUGGY đều đạt kiểm tra URL,
+Page mới/opener, trang gốc giữ home URL, popup đóng và trang gốc điền được email.
+Đây là lần chụp bổ sung theo các điểm kiểm tra, dùng viewport 1440 × 1000;
+các báo cáo pytest và trace gốc vẫn giữ riêng tại test-results như mô tả trên.
+
+| Bước | PROD | BUGGY |
+|---|---|---|
+| 1. Footer trước khi click GitHub | [Xem ảnh](docs/screenshots/issue39/prod-01-footer.png) | [Xem ảnh](docs/screenshots/issue39/buggy-01-footer.png) |
+| 2. Nội dung repo GitHub trong popup | [Xem ảnh](docs/screenshots/issue39/prod-02-github-popup.png) | [Xem ảnh](docs/screenshots/issue39/buggy-02-github-popup.png) |
+| 3. Trang Toolshop sau khi đóng popup, mở login và nhập email | [Xem ảnh](docs/screenshots/issue39/prod-03-original-page.png) | [Xem ảnh](docs/screenshots/issue39/buggy-03-original-page.png) |
+
+Ảnh thể hiện nội dung từng Page; quan hệ popup/Page gốc được xác minh bởi assertion
+và trace. Sáu ảnh đã được xem kiểm tra; email là dữ liệu giả, form chưa submit.
+Kết quả lần chụp bổ sung ghi ở test-results/issue39-review-evidence-20261208.json
+(local, ignored). Ảnh chọn lọc được commit và nhúng trong PR để Vũ xem trực tiếp.
+Quy ước tự commit/push/mở PR kèm ảnh cho các task tiếp theo được lưu trong AGENTS.md.
