@@ -13,6 +13,7 @@ BasePage điều hướng, browser auth state và LoginPage.
 | [#37](https://github.com/lethanhvu005/automation_testing/issues/37) | BasePage và smoke điều hướng PROD/BUGGY | Phan |
 | [#40](https://github.com/lethanhvu005/automation_testing/issues/40) | Fixture session/autouse cho test ID data-test | Phan |
 | [#41](https://github.com/lethanhvu005/automation_testing/issues/41) | Marker, test discovery và cấu hình đường dẫn feature BDD | Phan |
+| [#42](https://github.com/lethanhvu005/automation_testing/issues/42) | Git ignore, PR template và quy trình review chéo; chờ CI/bảo vệ main | Phan |
 | [#53](https://github.com/lethanhvu005/automation_testing/issues/53) | Auth state và context trình duyệt độc lập; chờ review | Vũ |
 | [#48](https://github.com/lethanhvu005/automation_testing/issues/48) | LoginPage và kiểm tra xác thực; chờ review | Vũ |
 
@@ -495,3 +496,19 @@ Chi tiết phương thức, kết quả, artifact và giới hạn tích hợp P
 [bàn giao #49/#50](docs/ISSUES_49_50.md). Bằng chứng lỗi:
 [BUG_REPORT](docs/BUG_REPORT.md). Phần #49/#50 được bàn giao trên branch
 `feat/49-50-cart-contact` để Phan review trước khi merge.
+
+## Git ignore và quy trình PR — issue #42
+
+Phan phụ trách [#42](https://github.com/lethanhvu005/automation_testing/issues/42).
+
+- `.gitignore` loại môi trường thật, venv/cache, auth state/session state, secrets,
+  report/trace và output sinh ra; giữ `.env.example`, dữ liệu test và ảnh tài liệu.
+- [Mẫu PR](.github/PULL_REQUEST_TEMPLATE.md) yêu cầu issue, thay đổi, lệnh/kết quả,
+  CI run và reviewer là thành viên còn lại.
+- [Quy trình Git và review](docs/PR_WORKFLOW.md) mô tả từ tạo nhánh đến nghiệm thu,
+  cùng cấu hình bảo vệ main để người có quyền quản trị áp dụng.
+
+Ngày 08/12/2026 đã có 6 PR merge và commit của cả hai người; GitHub Actions chưa
+có lượt chạy, main chưa được bảo vệ. Phan có quyền push nhưng không có admin.
+Chưa nghiệm thu #42 cho đến khi có PR được Vũ Approve, CI từ #43 và cấu hình
+bảo vệ nhánh thực tế. Không đóng issue chỉ vì đã có template.
