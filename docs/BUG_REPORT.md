@@ -1,4 +1,4 @@
-# Kết quả kiểm tra LoginPage trên BUGGY
+# Kết quả kiểm tra trên BUGGY
 
 Ngày kiểm tra: 07/12/2026. Phạm vi: issue #48, trên baseline `cd05ce8` và các thay đổi
 local cho #53/#48. Python 3.12.10, Chromium, cùng source và assertion trên PROD/BUGGY.
@@ -84,3 +84,61 @@ Các vấn đề không tính là lỗi sản phẩm: hash routing, sessionStora
 của menu; chúng được xử lý trong cấu hình/fixture/POM. Lỗi quyền ghi trace trên Windows
 trong quá trình kiểm chứng đã được sửa ở bước lưu ZIP; test lỗi có chủ đích chỉ dùng
 kiểm tra artifact, không nằm trong suite bàn giao hoặc danh sách lỗi Toolshop.
+
+## Đợt #49/#50 — CartPage và ContactPage
+
+Ngày 07/12/2026, baseline `5b82854` cùng thay đổi local #49/#50, Python 3.12.10,
+Chromium. Full PROD: 54 passed. Full BUGGY: 46 passed, 8 failed, không error/skip.
+Bốn lỗi Login ở phần trên vẫn tái hiện; bốn test mới đỏ thuộc ba nhóm hành vi dưới đây.
+Không suy đoán nguyên nhân mã nguồn, không tính lỗi setup vào số lỗi sản phẩm.
+
+### CART-BUG-01 — Thành tiền dòng luôn bằng 0
+
+**Tiền điều kiện:** context mới, thêm hai sản phẩm có sẵn qua UI; tên và giá lấy động
+từ catalog/trang sản phẩm, không dùng cart API để setup.
+
+**Tái hiện:** mở checkout, đối chiếu thành tiền với đơn giá nhân quantity; đổi quantity
+của sản phẩm đầu từ 1 lên 3 và đối chiếu lại.
+
+**Mong đợi:** mỗi dòng hiển thị đơn giá nhân quantity. **Thực tế BUGGY:** dòng
+Combination Pliers hiển thị `$00.00` ở cả quantity 1 và 3, trong khi đơn giá quan sát
+là `$14.15`. PROD trả đúng `$14.15` và `$42.45` với cùng test. Đây là giá của lần chạy,
+không phải hằng số trong test. Hai ca đỏ được tính là một nhóm lỗi hiển thị thành tiền.
+
+**Test:** `test_cart_reads_items_and_total`, `test_cart_updates_only_selected_quantity`
+trong `tests/ui/test_cart_page.py`.
+
+![Thành tiền trên BUGGY](screenshots/bug-cart-subtotal.png)
+
+### CART-BUG-02 — Xóa không loại bỏ dòng sản phẩm
+
+**Tái hiện:** với hai dòng hàng, bấm nút xóa trong đúng dòng Combination Pliers.
+
+**Mong đợi:** dòng được xóa biến mất, Pliers còn nguyên và tổng tiền chỉ còn giá trị
+của dòng còn lại. **Thực tế BUGGY:** sau 15 giây dòng được chọn vẫn hiện; cả hai sản
+phẩm và tổng tiền `$26.16` còn nguyên. Click hoàn thành; bước chờ dòng biến mất bị timeout.
+PROD đạt cả bước xóa một dòng và bước xóa sản phẩm cuối cùng.
+
+**Test:** `test_cart_removes_selected_item_then_last_item`.
+Trên BUGGY test dừng tại lần xóa đầu; không tuyên bố đã kiểm chứng bước xóa cuối ở môi trường này.
+
+![Giỏ vẫn còn hai dòng sau thao tác xóa](screenshots/bug-cart-remove.png)
+
+### CONTACT-BUG-01 — Subject đã chọn vẫn bị báo bắt buộc
+
+**Tái hiện:** mở Contact, điền tên/email riêng/message, chọn Customer service, đính kèm
+`empty.txt` có kích thước 0 byte và chọn Send. Test xác nhận `subject.value` là
+`customer-service` và FileList chứa đúng `empty.txt`, size 0 trước khi submit.
+
+**Mong đợi:** thông báo `Thanks for your message! We will contact you shortly.` như PROD.
+**Thực tế BUGGY:** `Subject is required`; form không gửi thành công. Snapshot trong báo cáo lỗi
+vẫn ghi Customer service được chọn. Ảnh chụp sau lỗi hiển thị validation và tệp đính kèm.
+
+**Test:** `tests/ui/test_contact_page.py::test_contact_submits_zero_byte_attachment`.
+Phân loại là lỗi validation subject chặn gửi form; chưa kết luận lỗi upload backend vì
+luồng chưa vượt qua validation. Ca subject/message trống đạt trên cả hai môi trường.
+
+![Contact bị chặn sau khi chọn subject và đính kèm](screenshots/bug-contact-subject.png)
+
+Artifact đầy đủ của đợt này nằm trong `test-results/final-buggy-49-50/` (local, ignored).
+Phạm vi tích hợp còn chờ #38 và hướng dẫn chạy tại [bàn giao #49/#50](ISSUES_49_50.md).
