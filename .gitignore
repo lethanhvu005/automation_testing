@@ -1,14 +1,52 @@
+# Local environment and Python environments
 .env
 .env.*
 !.env.example
 .venv/
+venv/
+env/
+
+# Python and test caches
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+*.egg-info/
+build/
+dist/
+.coverage
+.coverage.*
+/coverage.xml
+htmlcov/
+
+# Generated test output; selected evidence in docs/screenshots stays tracked
 test-results/
+/reports/
+/playwright-report/
 report*.html
+report*.xml
+junit*.xml
+trace*.zip
+*.log
+
+# Browser authentication and local secrets
 .auth/
+state.json
 *storage_state*.json
 *storage-state*.json
+*session_state*.json
+*session-state*.json
 *token*.json
 *credentials*.json
+secrets
+.secrets
+secrets.*
+credentials
+credentials.*
+*.pem
+*.key
+*.p12
+*.pfx

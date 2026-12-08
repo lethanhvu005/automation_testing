@@ -14,6 +14,7 @@ BasePage điều hướng, browser auth state và LoginPage.
 | [#40](https://github.com/lethanhvu005/automation_testing/issues/40) | Fixture session/autouse cho test ID data-test | Phan |
 | [#41](https://github.com/lethanhvu005/automation_testing/issues/41) | Marker, test discovery và cấu hình đường dẫn feature BDD | Phan |
 | [#38](https://github.com/lethanhvu005/automation_testing/issues/38) | HomePage/ProductPage, kiểm chứng catalogue và bàn giao hành động product | Phan |
+| [#42](https://github.com/lethanhvu005/automation_testing/issues/42) | Git ignore, PR template và quy trình review chéo; chờ CI/bảo vệ main | Phan |
 | [#53](https://github.com/lethanhvu005/automation_testing/issues/53) | Auth state và context trình duyệt độc lập; chờ review | Vũ |
 | [#48](https://github.com/lethanhvu005/automation_testing/issues/48) | LoginPage và kiểm tra xác thực; chờ review | Vũ |
 
@@ -503,6 +504,9 @@ Phan phụ trách [#38](https://github.com/lethanhvu005/automation_testing/issue
 Baseline triển khai là `a0d5a4a` của #41. Ngày 08/12/2026, nhánh #38 đã
 được cập nhật theo main `7a407af`, gồm PR #63 và CartPage/ContactPage từ PR #64.
 Helper dựng giỏ của #49 đã chuyển sang ProductPage; assertion giỏ hàng giữ nguyên.
+Bản bàn giao đã cập nhật theo main `8cc58bf` sau PR #65; giữ đầy đủ ignore,
+PR template và quy trình review của #42. Phần cập nhật này chỉ đổi tài liệu/cấu hình Git;
+mã Python và dữ liệu test khớp bản #38 đã kiểm chứng ở commit `847a289`.
 
 ### Thành phần và giao diện bàn giao
 
@@ -646,3 +650,19 @@ cùng tên bỏ đuôi `.html`. BUGGY có 13 ảnh và 18 trace; quét mẫu JWT
 sinh mới không thấy khớp. Các output được ignore. Lệnh chạy như full suite phía
 trên, chọn output riêng từng môi trường. Đây là kiểm chứng local Chromium;
 CI ba browser vẫn thuộc #43.
+
+## Git ignore và quy trình PR — issue #42
+
+Phan phụ trách [#42](https://github.com/lethanhvu005/automation_testing/issues/42).
+
+- `.gitignore` loại môi trường thật, venv/cache, auth state/session state, secrets,
+  report/trace và output sinh ra; giữ `.env.example`, dữ liệu test và ảnh tài liệu.
+- [Mẫu PR](.github/PULL_REQUEST_TEMPLATE.md) yêu cầu issue, thay đổi, lệnh/kết quả,
+  CI run và reviewer là thành viên còn lại.
+- [Quy trình Git và review](docs/PR_WORKFLOW.md) mô tả từ tạo nhánh đến nghiệm thu,
+  cùng cấu hình bảo vệ main để người có quyền quản trị áp dụng.
+
+Ngày 08/12/2026 đã có 6 PR merge và commit của cả hai người; GitHub Actions chưa
+có lượt chạy, main chưa được bảo vệ. Phan có quyền push nhưng không có admin.
+Chưa nghiệm thu #42 cho đến khi có PR được Vũ Approve, CI từ #43 và cấu hình
+bảo vệ nhánh thực tế. Không đóng issue chỉ vì đã có template.
