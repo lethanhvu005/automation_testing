@@ -680,7 +680,7 @@ Page Object hiện có và tiếp tục dùng cho ca navigation của #46.
 
 | Thành phần | Giao diện / trách nhiệm |
 |---|---|
-| `pages/components/footer.py` | `Footer(page)`, locator `root` theo role contentinfo; `github_link` theo data-test footer-learn-github bên trong footer |
+| `pages/components/footer.py` | `Footer(page)`, locator `root` theo role contentinfo; `github_link` theo role link/tên bắt đầu GitHub trong footer, dùng chung public và Docker |
 | `Footer.open_github() -> Page` | Đăng ký `page.expect_popup()` trước khi click; chờ domcontentloaded rồi trả popup để test kiểm chứng và đóng |
 | `tests/ui/test_navigation.py` | Một ca UI/regression kiểm tra tab mới và tiếp tục thao tác trên trang gốc |
 | `pages/components/__init__.py` | Khởi tạo package component dùng chung |
@@ -847,3 +847,9 @@ cùng startup.log, containers.log, results.xml, report.html và ảnh evidence.
 Bash syntax và Python AST đã đạt local. Chưa coi kiểm tra cú pháp là bằng chứng
 khởi động container hay pytest PROD thành công. Codex hỗ trợ Phan khảo sát source,
 triển khai, chạy kiểm chứng và tài liệu; Vũ review chéo trước khi merge.
+
+Tích hợp Docker phát hiện Footer image 2.5 có tên GitHub repo và không có data-test
+footer-learn-github. Locator component chuyển sang role link/tên bắt đầu GitHub
+trong contentinfo, dùng chung với public UI; giữ nguyên toàn bộ assertion #39.
+Vòng Docker đầu đã seed/healthy thành công, 72 passed và 1 lỗi locator Footer;
+đang kiểm chứng lại sau điều chỉnh này.
