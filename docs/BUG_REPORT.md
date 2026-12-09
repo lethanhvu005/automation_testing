@@ -1,4 +1,4 @@
-# Kết quả kiểm tra trên BUGGY
+# Báo cáo lỗi Toolshop trên BUGGY
 
 Ngày kiểm tra: 07/12/2026. Phạm vi: issue #48, trên baseline `cd05ce8` và các thay đổi
 local cho #53/#48. Python 3.12.10, Chromium, cùng source và assertion trên PROD/BUGGY.
@@ -142,3 +142,126 @@ luồng chưa vượt qua validation. Ca subject/message trống đạt trên c�
 
 Artifact đầy đủ của đợt này nằm trong `test-results/final-buggy-49-50/` (local, ignored).
 Phạm vi tích hợp còn chờ #38 và hướng dẫn chạy tại [bàn giao #49/#50](ISSUES_49_50.md).
+
+## Catalogue và ProductPage — cập nhật #38
+
+Ngày 07/12/2026, cùng code/assertion trên hai site công khai, Chromium, 2 worker.
+Full suite: **PROD 51 passed; BUGGY 42 passed, 9 failed**.
+Bốn test LoginPage cũ thuộc hai nhóm LOGIN-BUG-01/02; năm test mới bên dưới
+là năm nhóm hành vi để review chéo. Không cộng mỗi bộ dữ liệu thành một lỗi riêng.
+
+| Mã | Hành vi | Số test đỏ |
+|---|---|---:|
+| LOGIN-BUG-01 | Tên user sau login | 1 |
+| LOGIN-BUG-02 | Validation email/password bắt buộc | 3 |
+| CAT-BUG-01 | Thiếu thông báo empty state chuẩn | 1 |
+| CAT-BUG-02 | Nhãn sort Low-High cho giá giảm | 1 |
+| CAT-BUG-03 | Slider không giới hạn giá | 1 |
+| PRODUCT-BUG-01 | Nút quantity không đổi giá trị | 1 |
+| PRODUCT-BUG-02 | Toast lỗi khi thêm giỏ | 1 |
+
+### CAT-BUG-01 — Search rỗng thiếu thông báo như PROD
+
+- **Chức năng:** tìm kiếm sản phẩm, trạng thái không có kết quả.
+- **Tiền điều kiện/input:** context mới; từ khóa `zzqa_no_product_20261207_79q`, không có sản phẩm phù hợp.
+- **Các bước:** (1) mở home; (2) nhập từ khóa, bấm Search; (3) chờ danh sách hoàn tất; (4) đọc vùng kết quả.
+- **Mong đợi:** không có card và hiển thị `There are no products found.`, như PROD.
+- **Thực tế:** không có card; BUGGY có caption `0 products found ...` nhưng thiếu thông báo chuẩn/phần tử `no-results`.
+- **Test:** `tests/ui/test_search.py::test_search_keywords_return_expected_results[chromium-missing]`.
+- **Đối chứng:** cùng test pass PROD, fail BUGGY; không sửa locator/expected theo môi trường.
+- **Bằng chứng:** ảnh toàn trang dưới đây; trace của test trong output `buggy/`, xem cuối báo cáo.
+- **Review:** Phan đã tái hiện; chờ Vũ kiểm tra chéo trước khi chốt số lỗi cuối kỳ.
+
+![Search rỗng trên BUGGY](screenshots/catalogue-search-buggy.png)
+
+### CAT-BUG-02 — Price (Low - High) trả dãy giá giảm
+
+- **Chức năng:** sắp xếp theo lựa chọn trên giao diện.
+- **Tiền điều kiện/input:** catalogue mới, chọn đúng label `Price (Low - High)`.
+- **Các bước:** (1) mở home; (2) chọn label; (3) chờ update; (4) đọc các giá theo thứ tự card.
+- **Mong đợi:** giá tăng dần, như PROD.
+- **Thực tế:** BUGGY trả 125.23, 119.24, 100.79, 80.19, 73.59, 66.54, 58.48, 48.41, 46.50. Label Low-High gắn value `price,desc`.
+- **Test:** `tests/ui/test_sort.py::test_sort_price_low_to_high_returns_ascending_prices[chromium]`.
+- **Đối chứng:** PROD pass cùng thao tác chọn label; không chọn trực tiếp `price,asc` để làm BUGGY xanh.
+- **Bằng chứng:** ảnh dropdown và toàn dãy giá dưới đây; trace của test.
+- **Review:** Phan đã tái hiện; chờ Vũ kiểm tra chéo.
+
+![Sort Low-High trên BUGGY](screenshots/catalogue-sort-buggy.png)
+
+### CAT-BUG-03 — Hai đầu slider 10–20 nhưng kết quả ngoài khoảng
+
+- **Chức năng:** bộ lọc khoảng giá.
+- **Tiền điều kiện/input:** catalogue mới; min 10, max 20.
+- **Các bước:** (1) mở home; (2) điều khiển hai tay nắm bằng phím; (3) kiểm aria 10/20; (4) đọc giá sau response cuối.
+- **Mong đợi:** mọi giá trong khoảng 10–20 và danh sách không rỗng, như PROD.
+- **Thực tế:** slider hiển thị đúng 10/20 nhưng BUGGY còn Bolt Cutters 48.41 và Slip Joint Pliers 9.17.
+- **Test:** `tests/ui/test_filter.py::test_price_slider_selected_range_limits_product_prices[chromium]`.
+- **Đối chứng:** PROD pass cùng cách điều khiển và assertion; không có khác biệt kiểu ID hoặc route gây lỗi này.
+- **Bằng chứng:** ảnh toàn trang cho thấy slider và giá; trace có từng thao tác phím.
+- **Review:** Phan đã tái hiện; chờ Vũ kiểm tra chéo.
+
+![Slider 10–20 trên BUGGY](screenshots/catalogue-slider-buggy.png)
+
+### PRODUCT-BUG-01 — Nút tăng/giảm quantity không thay đổi giá trị
+
+- **Chức năng:** điều khiển quantity trên trang chi tiết.
+- **Tiền điều kiện/input:** mở sản phẩm lấy động từ catalogue; quantity hợp lệ 2.
+- **Các bước:** (1) nhập 2; (2) bấm tăng; (3) đọc quantity. Khi tái hiện riêng, đặt lại 2 rồi bấm giảm.
+- **Mong đợi:** tăng từ 2 thành 3; giảm riêng từ 2 thành 1. Trong test chuỗi 2 → tăng → giảm, kết quả lần lượt 3 và 2.
+- **Thực tế:** BUGGY vẫn 2 sau cả hai nút trong tái hiện riêng. Nhập trực tiếp bằng input vẫn hoạt động.
+- **Test:** `tests/ui/test_product.py::test_product_quantity_buttons_update_selected_quantity[chromium]`, fail ở bước tăng đầu tiên.
+- **Đối chứng:** PROD pass test chuỗi; tái hiện riêng cho ra tăng 3/giảm 1. Cùng ProductPage và cùng nút data-test.
+- **Bằng chứng:** ảnh nút tăng đã được focus và quantity vẫn 2; trace ghi thao tác click.
+- **Review:** gộp hành vi hai nút thành một nhóm, chờ Vũ kiểm tra chéo; chưa khẳng định nguyên nhân trong mã nguồn Toolshop.
+
+![Quantity không tăng trên BUGGY](screenshots/product-quantity-buggy.png)
+
+### PRODUCT-BUG-02 — Thêm giỏ có badge nhưng toast báo lỗi
+
+- **Chức năng:** thông báo sau Add to cart từ trang chi tiết.
+- **Tiền điều kiện/input:** tạo user riêng qua API, login UI, giỏ mới; sản phẩm từ catalogue, quantity 2.
+- **Các bước:** (1) đăng nhập user riêng; (2) mở product; (3) nhập 2, bấm Add to cart; (4) đọc toast và badge.
+- **Mong đợi:** `Product added to shopping cart.` và badge 2, như PROD.
+- **Thực tế:** BUGGY hiện `Oeps, something went wrong.` trong khi badge đã là 2.
+- **Test:** `tests/ui/test_product_cart.py::test_product_add_to_cart_shows_confirmation_and_quantity[chromium]`, fail ở assertion toast.
+- **Đối chứng:** PROD pass với tài khoản mới khác; cùng code/expected, không dùng account mẫu hoặc session user chỉ đọc.
+- **Bằng chứng:** ảnh failure giữ được toast đỏ và badge; trace của context test có thông báo sau click.
+- **Review:** Phan đã tái hiện; chờ Vũ kiểm tra chéo. Đây là lỗi phản hồi UI, chưa thay thế kiểm chứng dữ liệu dòng giỏ thuộc #49/#57.
+
+![Toast thêm giỏ trên BUGGY](screenshots/product-cart-notification-buggy.png)
+
+### Bằng chứng #38 và phân loại không tính lỗi
+
+- Output cục bộ được giữ ở `test-results/issue38-review/`, gồm report PROD/BUGGY và thư mục `prod/`, `buggy/`. Chúng được ignore, không commit.
+- Mỗi folder test lỗi trong `buggy/` có ảnh và `trace*.zip`; test mở nhiều context có thể có trace-1.zip/trace-2.zip thay vì trace.zip.
+- Ba ảnh catalogue được chụp lại toàn trang bằng cùng POM/thao tác để thấy đồng thời lựa chọn và giá. Hai ảnh ProductPage lấy nguyên từ screenshot lúc test fail.
+- Ảnh chọn làm tài liệu được commit trong docs/screenshots, không phụ thuộc tuổi thọ thư mục tạm. Trace qua hook làm sạch credential hiện có trước khi chia sẻ.
+- Các khác biệt không tính lỗi: QUERY/GET, hash route, ID chuỗi/số, tên brand khác, và điều hướng lại cùng URL hash. POM/config đã xử lý chúng, test dùng cùng assertion.
+- Dữ liệu public có thể thay đổi; không assert tổng số sản phẩm, ID, số brand hoặc giá cố định. Các số ở báo cáo là giá thực tế tại lần tái hiện, không phải hằng số trong test.
+- Không có skip/xfail hoặc đổi assertion để làm BUGGY xanh. Một test quantity dừng ở nút tăng không được tính thêm một lỗi thứ hai cho nút giảm.
+
+## Kiểm chứng sau tích hợp #38 + PR #64 — 08/12/2026
+
+Main baseline `7a407af`, cùng code/assertion, Chromium với 2 worker:
+PROD **66 passed**; BUGGY **53 passed, 13 failed**, không error/skip.
+Các mục phía trên giữ nguyên bằng chứng của lần phát hiện ban đầu.
+
+| Nhóm lỗi | Số test đỏ trong lần tích hợp |
+|---|---:|
+| LOGIN-BUG-01 / LOGIN-BUG-02 | 1 / 3 |
+| CAT-BUG-01 / CAT-BUG-02 / CAT-BUG-03 | 1 / 1 / 1 |
+| PRODUCT-BUG-01 / PRODUCT-BUG-02 | 1 / 1 |
+| CART-BUG-01 / CART-BUG-02 | 2 / 1 |
+| CONTACT-BUG-01 | 1 |
+
+Setup đã xử lý toast cũ còn tồn tại và không chọn hàng hết stock cho quantity/cart.
+Trong lần cuối, Pliers thay sản phẩm hết hàng: quantity vẫn 2 sau nút tăng;
+cart subtotal 0 thay vì 12.01, cập nhật quantity 3 vẫn subtotal 0. Đây là số liệu
+quan sát, không phải giá/ID cố định trong test. Không cộng lỗi setup vòng trước
+vào 10 nhóm hành vi và không nhân số lượng lỗi theo số test đỏ.
+
+Bằng chứng cuối ở `test-results/integration-38-64-buggy-final-20261208.html`
+và thư mục cùng tên bỏ `.html`: 13 ảnh, 18 trace. Trace qua hook hiện có và
+quét thêm mẫu JWT/mật khẩu sinh mới không thấy khớp. Output local được ignore.
+Báo cáo PROD ở `test-results/integration-38-64-prod-final-20261208.html`.
+Chưa thay thế review chéo hoặc bằng chứng CI ba browser.

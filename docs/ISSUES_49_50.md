@@ -129,3 +129,21 @@ commit, push và mở PR để Phan review. Chưa merge hoặc đóng issue.
 Codex hỗ trợ triển khai và chạy kiểm thử; chưa có xác nhận review của thành viên nhóm.
 Trước khi merge cần Phan review POM, helper tạm cho #38 và các kết quả BUGGY;
 phần tích hợp ProductPage tiếp tục sau khi #38 hoàn thành.
+
+## Cập nhật tích hợp ProductPage — 08/12/2026
+
+PR #64 đã merge; các mô tả chờ merge ở trên là trạng thái bàn giao ngày 07/12.
+Nhánh #38 của Phan đã cập nhật theo main `7a407af`. Helper `_populate_cart`
+hiện gọi `ProductPage.open_by_id`, `read_details`, `add_to_cart` và locator
+thuộc POM; không còn locator sản phẩm viết trong helper test. Dữ liệu chọn hàng
+vẫn từ API, giá kỳ vọng vẫn từ UI; toàn bộ assertion giỏ của Vũ giữ nguyên.
+
+ProductPage chờ toast cũ ẩn trước lần thêm kế tiếp để tránh alert trùng trên
+BUGGY. Không yêu cầu toast BUGGY phải thành công trong setup CartPage; assertion
+thông báo thành công vẫn do test ProductPage kiểm và tiếp tục phát hiện lỗi.
+
+Full suite cuối: PROD 66 passed; BUGGY 53 passed, 13 failed; không error/skip.
+Ba ca cart BUGGY vẫn phát hiện subtotal 0 và xóa không có hiệu lực; ca cách ly
+hai context đạt. Contact vẫn bị chặn bởi subject validation. Report và trace
+ở `test-results/integration-38-64-*-final-20261208*` (ignored).
+Chưa đóng #49/#50 tự động; đối chiếu đủ nghiệm thu qua issue/review trước khi đóng.

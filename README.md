@@ -14,6 +14,7 @@ BasePage điều hướng, browser auth state và LoginPage.
 | [#39](https://github.com/lethanhvu005/automation_testing/issues/39) | Footer component, popup GitHub và kiểm tra trang gốc tiếp tục hoạt động | Phan |
 | [#40](https://github.com/lethanhvu005/automation_testing/issues/40) | Fixture session/autouse cho test ID data-test | Phan |
 | [#41](https://github.com/lethanhvu005/automation_testing/issues/41) | Marker, test discovery và cấu hình đường dẫn feature BDD | Phan |
+| [#38](https://github.com/lethanhvu005/automation_testing/issues/38) | HomePage/ProductPage, kiểm chứng catalogue và bàn giao hành động product | Phan |
 | [#42](https://github.com/lethanhvu005/automation_testing/issues/42) | Git ignore, PR template và quy trình review chéo; chờ CI/bảo vệ main | Phan |
 | [#53](https://github.com/lethanhvu005/automation_testing/issues/53) | Auth state và context trình duyệt độc lập; chờ review | Vũ |
 | [#48](https://github.com/lethanhvu005/automation_testing/issues/48) | LoginPage và kiểm tra xác thực; chờ review | Vũ |
@@ -497,6 +498,159 @@ Chi tiết phương thức, kết quả, artifact và giới hạn tích hợp P
 [bàn giao #49/#50](docs/ISSUES_49_50.md). Bằng chứng lỗi:
 [BUG_REPORT](docs/BUG_REPORT.md). Phần #49/#50 được bàn giao trên branch
 `feat/49-50-cart-contact` để Phan review trước khi merge.
+
+## HomePage và ProductPage — issue #38
+
+Phan phụ trách [#38](https://github.com/lethanhvu005/automation_testing/issues/38).
+Baseline triển khai là `a0d5a4a` của #41. Ngày 08/12/2026, nhánh #38 đã
+được cập nhật theo main `7a407af`, gồm PR #63 và CartPage/ContactPage từ PR #64.
+Helper dựng giỏ của #49 đã chuyển sang ProductPage; assertion giỏ hàng giữ nguyên.
+Bản bàn giao đã cập nhật theo main `8cc58bf` sau PR #65; giữ đầy đủ ignore,
+PR template và quy trình review của #42. Phần cập nhật này chỉ đổi tài liệu/cấu hình Git;
+mã Python và dữ liệu test khớp bản #38 đã kiểm chứng ở commit `847a289`.
+
+### Thành phần và giao diện bàn giao
+
+Hai lớp nhận cùng `(page, base_url, route_prefix='')`, kế thừa BasePage.
+Locator cố định là thuộc tính; locator động được tạo trong phương thức POM.
+Assertion nghiệp vụ nằm trong test. BasePage, LoginPage, fixture và pytest.ini
+không thay đổi trong #38.
+
+| Thành phần đã chốt trong ý tưởng | Giao diện thực hiện | Kiểm chứng |
+|---|---|---|
+| Mở catalogue và mở lại cùng URL hash | `HomePage.open()`, reload khi đã ở đúng URL home | H38-02; cùng thao tác trên hai môi trường |
+| Tìm kiếm có/không kết quả | `search(keyword)`, `no_results` | H38-01, dữ liệu JSON |
+| Sort theo nhãn người dùng thấy | `sort_by_label(label)` | H38-03, không chọn theo backend value |
+| Category chọn/bỏ chọn | `filter_category(name, checked=True)` | H38-04, checkbox exact name trong nhóm category |
+| Brand chọn/bỏ chọn, dữ liệu động | `filter_brand(name, checked=True)` | H38-05, lấy brand có sản phẩm từ dữ liệu hiện tại |
+| Hai tay nắm giá, điều khiển bằng phím | `set_price_range(minimum, maximum)` | H38-06, đọc giới hạn aria và kiểm hai đầu mút |
+| Đọc card và định danh động | `read_products() -> list[ProductSummary]` | P38-01/02; ID từ href thường/hash |
+| Chọn tên sản phẩm chính xác | `product_card(name)`, `open_product(name) -> ProductPage` | P38-01; kiểm thêm Pliers không khớp Combination Pliers |
+| Mở chi tiết trực tiếp từ ID động | `ProductPage.open_by_id(product_id)` | P38-02 |
+| Đọc chi tiết | `read_details() -> ProductDetails` | ID, tên, giá, mô tả, quantity |
+| Nhập/tăng/giảm quantity | `set_quantity()`, `increase_quantity()`, `decrease_quantity()` | P38-03; đọc min/max input, từ chối dữ liệu ngoài giới hạn |
+| Thêm giỏ, thông báo và badge | `add_to_cart(quantity=1)`, `notification`, `cart_quantity`, `cart_link` | P38-04, tài khoản mutable riêng |
+
+`ProductSummary` là dataclass bất biến gồm `product_id: str`, `name`,
+`price: Decimal`. `ProductDetails` bổ sung `description`, `quantity`.
+Giá được đọc từ giao diện bằng Decimal; không cố định ID, giá hay tổng sản phẩm.
+
+### Đồng bộ và giữ nguyên ý nghĩa kiểm thử
+
+- Mở/search/filter/sort chờ đúng response API rồi chờ DOM phản ánh ID, tên
+  và giá của lượt cập nhật đó. Bộ chờ nhận cả QUERY của PROD và GET của BUGGY.
+- Search dùng endpoint `/products/search`; danh sách/sort/filter dùng `/products`.
+  Không bắt nhầm request ảnh hoặc `/products/{id}/related`.
+- Dữ liệu response chỉ phục vụ đồng bộ DOM và đối chiếu metadata. Test vẫn
+  kiểm tra riêng từ khóa, category/brand, thứ tự giá và khoảng giá.
+- Sort chọn `Price (Low - High)` bằng label, để phát hiện BUGGY gắn nhãn
+  này với giá trị backend đảo chiều. Không đổi cách chọn/assertion theo môi trường.
+- Slider thao tác keyboard thật, đọc aria sau mỗi bước và chờ response;
+  không kéo theo tọa độ, không ghi value bằng JavaScript, không sleep.
+- POM chỉ chờ/đọc/thao tác. Ví dụ BUGGY trả toast lỗi thì `add_to_cart()`
+  vẫn trả trang để test kiểm thông báo mong đợi, thay vì sửa thành kỳ vọng lỗi.
+- Metadata `last_products` là snapshot công khai của lượt catalogue cuối,
+  giúp test kiểm category/brand của chính các card đang hiển thị.
+
+### Cách dùng và tích hợp với phần của Vũ
+
+```python
+home = HomePage(page, base_url, route_prefix).open()
+selected = home.read_products()[0]
+product = home.open_product(selected.name)
+details = product.read_details()
+# Assertion ID/name/price đặt ở test.
+```
+
+Test ghi giỏ dùng `mutable_user`, đăng nhập bằng LoginPage và đợi My account
+trước khi mở catalogue. Không dùng session user quy ước chỉ đọc để ghi giỏ.
+CartPage của Vũ từ PR #64 dùng ProductPage trên cùng `page` để dựng giỏ
+ẩn danh trong context riêng. `/checkout` vẫn dùng BasePage và route prefix hiện có.
+
+`add_to_cart()` cung cấp hành động và locator thông báo/badge.
+Kiểm dòng giỏ, sửa/xóa sản phẩm, tính tổng và nghiệp vụ CartPage vẫn thuộc Vũ.
+#38 không tạo phụ thuộc vòng giữa ProductPage và CartPage, không sửa fixture của Vũ.
+
+### Bảng test case #38
+
+| ID | Chức năng/mô tả | Tiền điều kiện | Input data | Các bước | Kết quả mong đợi |
+|---|---|---|---|---|---|
+| H38-01 | Tìm kiếm data-driven | Context mới, catalogue sẵn sàng | `data/search_cases.json`: pliers, hammer, chuỗi không tồn tại | Mở home, tìm từ khóa, đọc danh sách/thông báo | Có kết quả: mọi tên phù hợp; rỗng: đúng thông báo như PROD |
+| H38-02 | Mở lại home sau search | Tự mở catalogue và lưu snapshot | Từ khóa không tồn tại | Search rỗng rồi open lại chính home | Ô tìm rỗng, danh sách ban đầu phục hồi; hash route không chờ request vắng mặt |
+| H38-03 | Sort giá tăng | Danh sách có giá khác nhau | Nhãn Price (Low - High) | Chọn label, đọc giá Decimal | Dãy không giảm, không kiểm dropdown đơn thuần |
+| H38-04 | Category chọn/bỏ | Category Hammer có dữ liệu | Tên Hammer, không ID cố định | Check, kiểm sản phẩm, uncheck | Checkbox đúng trạng thái; kết quả không rỗng và thuộc category |
+| H38-05 | Brand chọn/bỏ | Brand được lấy từ sản phẩm hiện tại | Tên brand động | Check, kiểm metadata, uncheck | Kết quả thuộc brand đã chọn; không giả định tên/số brand giống PROD |
+| H38-06 | Slider hai đầu | Range 10–20 có sản phẩm | Min 10, max 20 | Điều khiển phím, đọc aria và giá | Hai đầu mút đúng và mọi giá trong khoảng |
+| P38-01 | Card sang chi tiết | Lưu snapshot card trước click | ID/name/price lấy động | Mở đúng tên, đọc chi tiết | ID/name/price khớp; mô tả có nội dung; quantity ban đầu 1 |
+| P38-02 | Chi tiết bằng ID | ID lấy từ catalogue cùng môi trường | ID động | open_by_id rồi đọc chi tiết | Giữ đúng định danh/tên/giá, cả route thường và hash |
+| P38-03 | Quantity | Sản phẩm đang mở | Nhập 2, tăng rồi giảm | set 2, increase, decrease, đọc lại | Lần lượt 3 rồi 2; dữ liệu đọc là int |
+| P38-04 | Bàn giao thêm giỏ | Tài khoản mutable qua API, login UI, giỏ mới | Quantity 2 | Add qua ProductPage, kiểm toast/badge | Thông báo thành công và badge 2 |
+
+10 hàm test tạo **12 node** do search có 3 bộ dữ liệu. Các ca chức năng này
+được tiếp tục dùng trong #46, không tạo bản trùng để tăng số lượng.
+Footer/tab mới thuộc #39; API/mocking/BDD còn lại thuộc #46.
+Các ca hỗ trợ mở lại home, open_by_id, quantity và handoff phục vụ kiểm chứng POM.
+
+### Kết quả kiểm chứng #38
+
+Ngày 07/12/2026, Python 3.12, Chromium, cùng phiên bản dependencies:
+
+| Kiểm tra | PROD | BUGGY |
+|---|---|---|
+| 12 node mới, tuần tự trước tích hợp | 12 passed | Đối chiếu trong full suite |
+| Full suite 51 node, `-n 2` | **51 passed** | **42 passed, 9 failed** |
+| 39 node baseline | 39 passed | 35 passed, 4 failed đã biết |
+| 12 node #38 | 12 passed | 7 passed, 5 failed |
+| Tên chính xác Pliers khi có Combination Pliers, kiểm riêng | Đúng | Đúng |
+| Quantity ngoài min/max và bool, kiểm riêng | Từ chối | Từ chối |
+
+Năm ca đỏ mới: empty search, sort label, price range, nút quantity, toast thêm giỏ.
+Cùng code/assertion được giữ nguyên; [BUG_REPORT](docs/BUG_REPORT.md) có ảnh,
+bước tái hiện và phân loại. Các ca LoginPage cũ giữ nguyên nội dung.
+
+HTML và trace của lần chạy được giữ ở `test-results/issue38-review/`
+(được ignore). Các ảnh chọn làm tài liệu ở `docs/screenshots/`.
+Trace đã qua hook làm sạch hiện có; quét thêm các mẫu JWT/password sinh mới
+không thấy khớp trong event trace. Môi trường chạy là venv Python 3.12/browser tạm.
+
+Sau khi chọn PROD/BUGGY như hướng dẫn, chạy:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest --collect-only -q
+.\.venv\Scripts\python.exe -m pytest tests/ui/test_search.py tests/ui/test_sort.py tests/ui/test_filter.py tests/ui/test_product.py tests/ui/test_product_cart.py --browser chromium -q --tracing retain-on-failure --screenshot only-on-failure --html=report-issue38.html --self-contained-html --output=test-results/issue38
+.\.venv\Scripts\python.exe -m pytest --browser chromium -q -n 2 --tracing retain-on-failure --screenshot only-on-failure --html=report-full.html --self-contained-html --output=test-results/full
+```
+
+Codex hỗ trợ Phan triển khai POM, dữ liệu, test, kiểm chứng và tài liệu #38.
+Vũ review chéo giao diện bàn giao và các lỗi mới trước khi chốt nghiệm thu.
+
+### Cập nhật tích hợp #38 với PR #64 — 08/12/2026
+
+Main đã pull đến `7a407af`; giữ đủ tài liệu và ảnh của cả hai thành viên.
+Helper `_populate_cart` chuyển từ locator tạm sang ProductPage; bốn assertion
+nghiệp vụ CartPage giữ nguyên. Context giỏ ẩn danh vẫn độc lập từng test.
+
+Hai điểm setup đã sửa: chờ toast cũ ẩn trước lần Add tiếp theo để không có hai
+alert trùng locator; chọn sản phẩm còn hàng cho quantity/cart vì sản phẩm đầu
+BUGGY hiện có stock 0. Không sửa expected, không dùng skip/xfail hoặc rerun.
+Các lỗi setup ở vòng đầu không tính là lỗi sản phẩm.
+
+| Kiểm chứng cuối, Chromium, 2 worker | Kết quả |
+|---|---|
+| Full PROD | **66 passed**, 92.62 giây |
+| Full BUGGY, cùng source/assertion | **53 passed, 13 failed**, 109.50 giây |
+| Error / skip | 0 / 0 trên cả hai môi trường |
+
+13 test đỏ thuộc 10 nhóm hành vi đã có trong BUG_REPORT: Login 4 test/2 nhóm,
+catalogue 3/3, product 2/2, cart 3/2, contact 1/1. Vẫn chờ review chéo,
+không xem số nhóm quan sát là kết quả chấm điểm đã xác nhận.
+
+Báo cáo: `test-results/integration-38-64-prod-final-20261208.html` và
+`test-results/integration-38-64-buggy-final-20261208.html`; thư mục artifact
+cùng tên bỏ đuôi `.html`. BUGGY có 13 ảnh và 18 trace; quét mẫu JWT và mật khẩu
+sinh mới không thấy khớp. Các output được ignore. Lệnh chạy như full suite phía
+trên, chọn output riêng từng môi trường. Đây là kiểm chứng local Chromium;
+CI ba browser vẫn thuộc #43.
 
 ## Git ignore và quy trình PR — issue #42
 
