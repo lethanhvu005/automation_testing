@@ -10,6 +10,7 @@ pytestmark = [pytest.mark.ui, pytest.mark.regression]
 
 
 def test_contact_submits_zero_byte_attachment(page, base_url, route_prefix, tmp_path):
+    """Goal: send Contact. Precondition: unique email and 0-byte txt. Expected: successful submission."""
     contact = ContactPage(page, base_url, route_prefix).open_contact()
     contact.fill_contact_form('QA', 'Vu', f'contact-{secrets.token_hex(12)}@example.com',
                               'customer-service',
@@ -27,6 +28,7 @@ def test_contact_submits_zero_byte_attachment(page, base_url, route_prefix, tmp_
 
 
 def test_contact_requires_subject_and_message(page, base_url, route_prefix):
+    """Goal: require form fields. Precondition: empty subject/message. Expected: exact validation, no success."""
     contact = ContactPage(page, base_url, route_prefix).open_contact()
     contact.fill_first_name('QA').fill_last_name('Vu').fill_email(
         f'contact-{secrets.token_hex(12)}@example.com').submit()
