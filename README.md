@@ -791,3 +791,20 @@ test hồi phục vẫn trả exit 7 để báo flaky, trace lần đầu đư�
 Xem [báo cáo bàn giao và lệnh Docker](docs/ISSUES_55_56.md) cho bằng chứng,
 phân loại lỗi và phần CI PROD #43/#44 đang chờ tích hợp.
 
+
+### AccountPage và kiểm thử khách hàng — #51/#57
+
+AccountPage hỗ trợ mở/sửa/lưu/reload hồ sơ bằng tài khoản riêng. Test đối chiếu dữ liệu
+sau reload qua UI và API, đồng thời kiểm tra tài khoản session không bị ảnh hưởng.
+Bộ khách hàng dùng các POM đã merge, bổ sung login JSON parametrize, API đăng ký/chi tiết
+sản phẩm, `page.route` chặn ảnh và BDD Scenario Outline quantity 2/3.
+
+Ngày 09/12/2026, baseline `c664441`, Chromium hai worker: PROD **73 passed**;
+BUGGY **57 passed, 16 failed**, không error/skip/rerun. BDD tái hiện lỗi thành tiền đã biết;
+Account phát hiện PUT cập nhật trả 404. Account chạy riêng đạt 1/1, BDD chạy riêng đạt 2/2 trên PROD.
+Đây là kiểm chứng local; CI đa trình duyệt còn chờ #43.
+
+Bảng đối chiếu đủ **7 nhóm UI, 3 API, 1 Mock, 1 Scenario Outline (2 Examples)**,
+lệnh chạy, artifact và ảnh review: [bàn giao #51/#57](docs/ISSUES_51_57.md).
+Chi tiết lỗi: [BUG_REPORT](docs/BUG_REPORT.md#account-bug-01--không-lưu-được-hồ-sơ).
+Codex hỗ trợ triển khai và kiểm thử; Phan review chéo trước khi merge.

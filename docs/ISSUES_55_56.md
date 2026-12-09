@@ -1,7 +1,10 @@
 # Bàn giao CI BUGGY và chính sách chạy song song — #55, #56
 
 Ngày kiểm chứng: 09/12/2026. Nhánh `feat/55-56-buggy-ci-parallel` xuất phát từ
-main `c664441`; PR #68 vẫn chờ Phan review và chưa nằm trong bộ test này.
+main `c664441`; các vòng kiểm chứng ban đầu chưa gồm PR #68.
+Sau đó Phan merge PR #68 vào main `be4252d`; nhánh task đã cập nhật main để
+kiểm chứng lại toàn suite có phần Account/khách hàng. PR #70 Docker PROD đang
+review riêng. Không merge PR #69 vào main trong đợt bàn giao này.
 
 ## Phạm vi bàn giao
 
@@ -69,7 +72,8 @@ một lỗi locator footer do image Docker cũ dùng `app-footer > div` và link
 “GitHub repo”, thiếu role `contentinfo`/test ID mới. Footer đã bổ sung nhánh
 locator đúng component; giữ nguyên kiểm tra URL, popup, opener và trang gốc.
 Hai contract test có link trùng ngoài footer kiểm tra phạm vi locator.
-Sau bổ sung, bộ test có 74 ca. Kết quả CI sau sửa được liên kết trong PR #69;
+Sau bổ sung, baseline cũ có 74 ca; sau cập nhật PR #68 có thêm 6 ca.
+Kết quả CI sau sửa và cập nhật main được liên kết trong PR #69;
 ảnh Docker bên dưới là vòng đầu, không đại diện cho kết quả sau sửa.
 
 Probe tạo lỗi có chủ đích chỉ kiểm tra runner, không thuộc suite nghiệp vụ và
