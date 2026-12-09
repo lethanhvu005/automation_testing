@@ -16,6 +16,7 @@ BasePage điều hướng, browser auth state và LoginPage.
 | [#41](https://github.com/lethanhvu005/automation_testing/issues/41) | Marker, test discovery và cấu hình đường dẫn feature BDD | Phan |
 | [#38](https://github.com/lethanhvu005/automation_testing/issues/38) | HomePage/ProductPage, kiểm chứng catalogue và bàn giao hành động product | Phan |
 | [#42](https://github.com/lethanhvu005/automation_testing/issues/42) | Git ignore, PR template và quy trình review chéo; chờ CI/bảo vệ main | Phan |
+| [#44](https://github.com/lethanhvu005/automation_testing/issues/44) | Stack Docker PROD, startup/seed/readiness và kiểm chứng container | Phan |
 | [#53](https://github.com/lethanhvu005/automation_testing/issues/53) | Auth state và context trình duyệt độc lập; chờ review | Vũ |
 | [#48](https://github.com/lethanhvu005/automation_testing/issues/48) | LoginPage và kiểm tra xác thực; chờ review | Vũ |
 
@@ -791,3 +792,58 @@ Bảng đối chiếu đủ **7 nhóm UI, 3 API, 1 Mock, 1 Scenario Outline (2 E
 lệnh chạy, artifact và ảnh review: [bàn giao #51/#57](docs/ISSUES_51_57.md).
 Chi tiết lỗi: [BUG_REPORT](docs/BUG_REPORT.md#account-bug-01--không-lưu-được-hồ-sơ).
 Codex hỗ trợ triển khai và kiểm thử; Phan review chéo trước khi merge.
+
+## Toolshop Docker PROD — issue #44
+
+Phan triển khai [#44](https://github.com/lethanhvu005/automation_testing/issues/44)
+trên baseline `be4252d`, đã gồm PR #68 và 73 test hiện có.
+Stack dựa trên [repo mẫu môn học](https://github.com/jameboykks/toolshop-practice/tree/main/toolshop)
+và [cấu hình upstream Testsmith](https://github.com/testsmith-io/practice-software-testing/blob/main/docker-compose.prod.yml).
+Image sprint5 API/UI phiên bản 2.5 được pin digest; nginx và MariaDB cũng pin digest.
+
+### Thành phần và vận hành
+
+| Tệp | Vai trò |
+|---|---|
+| `toolshop/docker-compose.yml` | MariaDB, API PHP-FPM, nginx và Angular UI; volume riêng theo project, health check, chỉ bind loopback |
+| `toolshop/start.sh` | start/logs/stop, password runtime ngẫu nhiên trong .auth, seed database mới, đợi health/readiness |
+| `toolshop/nginx.conf` | Chuyển request API đến Laravel, dùng code volume chia sẻ từ API image |
+| `toolshop/verify.py` | Kiểm tra status, catalogue đã seed và Angular root qua HTTP local |
+| `toolshop/evidence.py` | Chụp catalogue/chi tiết/login thực tế, kiểm UI gọi đúng API local |
+| `.github/workflows/docker-prod.yml` | Kiểm chứng hạ tầng #44 với full suite Chromium, log/report/ảnh/trace artifact |
+
+Cần Docker Engine với Compose v2, Bash, Python 3.12 và curl trên Linux/WSL2.
+Image API/UI được kiểm tra cho linux/amd64. Máy Windows phiên triển khai này chưa
+có Docker/WSL, nên việc chạy container được kiểm chứng trên Ubuntu GitHub Actions.
+Workflow này phục vụ nghiệm thu Docker #44; matrix ba browser vẫn thuộc #43.
+PR #69 của Vũ dùng các tệp BUGGY riêng, không thay workflow ci.yml từ PR đó.
+
+```bash
+export TOOLSHOP_PROJECT=toolshop-prod-local
+bash toolshop/start.sh
+export BASE_URL=http://localhost:4200
+export API_URL=http://localhost:8091
+export ROUTE_PREFIX=
+python -m pytest -q -n 2 --browser chromium --tracing retain-on-failure --screenshot only-on-failure --html=report-docker.html --self-contained-html --output=test-results/docker-prod
+bash toolshop/start.sh logs
+bash toolshop/start.sh stop
+```
+
+start từ chối project đã có runtime/container/volume để tránh seed đè dữ liệu.
+stop xóa container và volume của đúng project toolshop-prod đã chọn; đây là stack
+test dùng một lần. Muốn tạo database mới, dừng project cũ trước rồi start lại.
+Password và khóa ứng dụng không in log; không chia sẻ .auth hoặc docker compose config
+vì có thể chứa cấu hình xác thực. Seed và migrate chỉ chạy trong container riêng;
+không gọi endpoint refresh hoặc ghi vào database public.
+
+UI dùng http://localhost:4200 và API http://localhost:8091 để khớp environment
+development của image upstream. Bật một stack dùng các cổng này trên mỗi máy/job;
+các job CI dùng runner riêng. Kết quả full suite có thể tải từ artifact docker-prod
+cùng startup.log, containers.log, results.xml, report.html và ảnh evidence.
+
+### Trạng thái kiểm chứng #44
+
+Đang kiểm chứng Docker trên GitHub Actions; chưa ghi nhận pass trước khi run hoàn tất.
+Bash syntax và Python AST đã đạt local. Chưa coi kiểm tra cú pháp là bằng chứng
+khởi động container hay pytest PROD thành công. Codex hỗ trợ Phan khảo sát source,
+triển khai, chạy kiểm chứng và tài liệu; Vũ review chéo trước khi merge.
