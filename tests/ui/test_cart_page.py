@@ -45,6 +45,7 @@ def _populate_cart(page, api_context, base_url, route_prefix, item_count=2):
 
 
 def test_cart_reads_items_and_total(populated_cart):
+    """Goal: read totals. Precondition: two private cart rows. Expected: UI prices and all amounts agree."""
     cart, prices = populated_cart
     items = cart.get_cart_items()
     assert {item.name for item in items} == set(prices)
@@ -57,6 +58,7 @@ def test_cart_reads_items_and_total(populated_cart):
 
 
 def test_cart_updates_only_selected_quantity(populated_cart):
+    """Goal: change quantity. Precondition: two rows. Expected: selected amount changes; other row is intact."""
     cart, prices = populated_cart
     changed, unchanged = prices
     cart.update_quantity(changed, 3)
@@ -68,6 +70,7 @@ def test_cart_updates_only_selected_quantity(populated_cart):
 
 
 def test_cart_removes_selected_item_then_last_item(populated_cart):
+    """Goal: remove exact rows. Precondition: two products. Expected: remaining total, then an empty cart."""
     cart, prices = populated_cart
     removed, remaining = prices
     cart.remove_item(removed)
@@ -83,6 +86,7 @@ def test_cart_removes_selected_item_then_last_item(populated_cart):
 
 def test_cart_is_isolated_from_another_context(
         populated_cart, new_context, api_context, base_url, route_prefix):
+    """Goal: isolate carts. Precondition: two contexts. Expected: one-row and two-row carts stay separate."""
     cart, prices = populated_cart
     other, other_prices = _populate_cart(
         new_context().new_page(), api_context, base_url, route_prefix, item_count=1)

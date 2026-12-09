@@ -1,0 +1,6 @@
+[
+  {"id": "nonexistent", "email": "{unique}@example.com", "password": "Invalid-Login-123!", "expected_errors": {"login": "Invalid email or password"}},
+  {"id": "email-empty", "email": "", "password": "Unused-Password-123!", "expected_errors": {"email": "Email is required"}},
+  {"id": "password-empty", "email": "{unique}@example.com", "password": "", "expected_errors": {"password": "Password is required"}},
+  {"id": "both-empty", "email": "", "password": "", "expected_errors": {"email": "Email is required", "password": "Password is required"}}
+]

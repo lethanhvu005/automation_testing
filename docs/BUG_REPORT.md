@@ -265,3 +265,55 @@ và thư mục cùng tên bỏ `.html`: 13 ảnh, 18 trace. Trace qua hook hiệ
 quét thêm mẫu JWT/mật khẩu sinh mới không thấy khớp. Output local được ignore.
 Báo cáo PROD ở `test-results/integration-38-64-prod-final-20261208.html`.
 Chưa thay thế review chéo hoặc bằng chứng CI ba browser.
+
+## ACCOUNT-BUG-01 — Không lưu được hồ sơ
+
+Ngày 09/12/2026, baseline `c664441` cùng thay đổi #51/#57; Chromium, cùng test/assertions.
+
+**Tiền điều kiện:** tài khoản mới riêng qua API, đăng nhập UI thành công, mở Profile.
+Không chỉnh sửa tài khoản session dùng chung hoặc mật khẩu.
+
+**Tái hiện:** sửa first name, last name và phone thành dữ liệu khác; chọn Update Profile;
+quan sát response và thông báo; reload trang.
+
+**Mong đợi:** lưu thành công, dữ liệu mới còn sau reload và GET `/users/me` trả cùng giá trị.
+**Thực tế BUGGY:** PUT `/user/{id}` trả 404, form hiển thị `Resource not found`.
+Lần chụp bổ sung xác nhận reload vẫn hiển thị dữ liệu cũ. PROD gọi PUT `/users/{id}`,
+trả 200, hiển thị `Your profile is successfully updated!`; UI sau reload và API đều đúng.
+
+**Test:** `tests/ui/test_account.py::test_account_profile_update_persists_after_reload`.
+Trên BUGGY assertion dừng ở HTTP 404; không báo bước đối chiếu persistence của test đã chạy qua.
+Kiểm tra tài khoản session không bị thay đổi nằm trong `finally` và vẫn thực hiện.
+
+![PROD lưu thành công](screenshots/issue51/prod-02-profile-save.png)
+
+![PROD dữ liệu sau reload](screenshots/issue51/prod-03-profile-reload.png)
+
+![BUGGY không lưu được](screenshots/issue51/buggy-02-profile-save.png)
+
+![BUGGY dữ liệu cũ sau reload](screenshots/issue51/buggy-03-profile-reload.png)
+
+Ảnh chụp trực tiếp riêng form Profile, không đưa vùng thiết lập 2FA vào bằng chứng chia sẻ.
+Tên/email/điện thoại là dữ liệu test. Chưa kết luận thêm lỗi khác từ các trường ngoài phạm vi assertion.
+
+## Hồi quy #51/#57 — 09/12/2026
+
+Full PROD **73 passed**; full BUGGY **57 passed, 16 failed**, không error/skip/xfail/rerun.
+Giữ nguyên kỳ vọng nghiệp vụ trên hai môi trường.
+
+| Nhóm hành vi | Số ca đỏ BUGGY |
+|---|---:|
+| Login identity / required fields | 1 / 3 |
+| Catalogue search / sort / price filter | 1 / 1 / 1 |
+| Product quantity button / add toast | 1 / 1 |
+| Cart subtotal, gồm hai BDD Examples / remove | 4 / 1 |
+| Contact subject | 1 |
+| Account profile update | 1 |
+
+Login negative hiện dùng `test_login_invalid_or_empty_is_rejected` và bốn case JSON;
+các node cũ trong báo cáo lịch sử đã được ánh xạ vào test này, không mất coverage.
+Hai BDD Examples quantity 2/3 đều đỏ vì thành tiền dòng bằng 0, cùng nhóm CART-BUG-01,
+không phải hai lỗi mới. Test thiếu token, hai API mới và test chặn ảnh đều đạt.
+Report/trace local: `test-results/51-57-full-buggy.html` và thư mục `51-57-full-buggy/`.
+Đối chứng: `test-results/51-57-full-prod.html`. Bảng test case/lệnh chạy ở
+[bàn giao #51/#57](ISSUES_51_57.md). Chưa có CI, phụ thuộc #43.
