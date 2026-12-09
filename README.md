@@ -843,13 +843,53 @@ cùng startup.log, containers.log, results.xml, report.html và ảnh evidence.
 
 ### Trạng thái kiểm chứng #44
 
-Đang kiểm chứng Docker trên GitHub Actions; chưa ghi nhận pass trước khi run hoàn tất.
-Bash syntax và Python AST đã đạt local. Chưa coi kiểm tra cú pháp là bằng chứng
-khởi động container hay pytest PROD thành công. Codex hỗ trợ Phan khảo sát source,
-triển khai, chạy kiểm chứng và tài liệu; Vũ review chéo trước khi merge.
+Đã kiểm chứng trên Ubuntu GitHub Actions, commit `6926bc5`:
+[run 48269498108 — success](https://github.com/lethanhvu005/automation_testing/actions/runs/48269498108).
 
-Tích hợp Docker phát hiện Footer image 2.5 có tên GitHub repo và không có data-test
-footer-learn-github. Locator component chuyển sang role link/tên bắt đầu GitHub
-trong contentinfo, dùng chung với public UI; giữ nguyên toàn bộ assertion #39.
-Vòng Docker đầu đã seed/healthy thành công, 72 passed và 1 lỗi locator Footer;
-đang kiểm chứng lại sau điều chỉnh này.
+| Kiểm chứng | Kết quả |
+|---|---|
+| Bash syntax, Python AST | Đạt local |
+| Guard project sai / SPRINT không phải PROD | Đều dừng với exit 2 trước khi gọi Docker |
+| Pull image, database, migrate/seed, health check | Đạt; bốn service healthy; catalogue có dữ liệu |
+| Full suite trên container PROD, Chromium, 2 worker | **73 passed**, 0 failed/error/skip, 62.643 giây theo JUnit |
+| UI gọi đúng API local | Đạt; origin quan sát là http://localhost:8091 |
+| Ảnh UI thật trên runner | Catalogue, chi tiết và login được chụp thành công |
+| Public Footer sau điều chỉnh locator, PROD/BUGGY | Mỗi môi trường **1 passed**, cùng assertion #39 |
+| Artifact upload và xóa stack/volume riêng | Đạt |
+
+Artifact `docker-prod-48269498108-1` trong run trên chứa startup.log,
+containers.log, results.xml, report.html và evidence/. Bản tải về local nằm ở
+`test-results/issue44-ci-48269498108/` (ignored). Mở report qua HTTP loopback
+để trình duyệt hiển thị đủ bảng kết quả trong đường dẫn có dấu tiếng Việt:
+
+```powershell
+python -m http.server 8765 --bind 127.0.0.1 --directory test-results/issue44-ci-48269498108
+# Mở http://127.0.0.1:8765/report.html
+```
+
+Lượt đầu [48268834558](https://github.com/lethanhvu005/automation_testing/actions/runs/48268834558)
+đã startup/seed/healthy thành công, **72 passed và 1 lỗi locator Footer**. Docker
+image 2.5 có link tên GitHub repo, thiếu data-test footer-learn-github. Component
+chuyển sang role link/tên bắt đầu GitHub trong contentinfo, dùng chung public và
+Docker; toàn bộ assertion và test nghiệp vụ giữ nguyên. Đây là lỗi tích hợp đã
+sửa, không tính là lỗi sản phẩm. Artifact vòng đầu vẫn được giữ để đối chiếu.
+
+### Ảnh minh chứng #44
+
+Ảnh 02–04 tải nguyên từ artifact của runner chạy Docker; ảnh 01/06 chụp trang
+Actions thật; ảnh 05 chụp report pytest thật, xác nhận đủ 73 dòng được render.
+Sáu ảnh đã được xem kiểm tra trước khi chia sẻ; email là dữ liệu giả, chưa submit.
+
+| Ảnh | Nội dung |
+|---|---|
+| [01 — Lượt kiểm chứng đầu đang chạy](docs/screenshots/issue44/01-verification-running.png) | Tiến trình Actions |
+| [02 — Catalogue local](docs/screenshots/issue44/02-local-catalogue.png) | Dữ liệu seed của stack riêng |
+| [03 — Chi tiết sản phẩm local](docs/screenshots/issue44/03-local-product.png) | Điều hướng và dữ liệu POM |
+| [04 — Điều hướng local](docs/screenshots/issue44/04-local-navigation.png) | Login nhận email giả |
+| [05 — Report PROD](docs/screenshots/issue44/05-prod-report.png) | 73 passed, không lỗi/skip |
+| [06 — Actions thành công](docs/screenshots/issue44/06-actions-success.png) | Startup, full suite, artifact và cleanup thành công |
+
+Máy Windows local chưa có Docker/WSL; bằng chứng container ở trên đến từ runner
+Ubuntu, không phải chạy Docker trên máy local. Workflow một browser phục vụ #44;
+matrix Chromium/Firefox/WebKit vẫn thuộc #43. Codex hỗ trợ Phan khảo sát source,
+triển khai, kiểm chứng, sửa tương thích Footer và tài liệu; Vũ review trước merge.
