@@ -58,9 +58,12 @@ Không thêm `sleep`, tăng timeout hoặc retry để che lỗi nghiệp vụ.
 | PROD public, Chromium, 2 worker, lần đầu | 65 passed, 4 failed, 3 errors / 72 test; 199.02 giây |
 | PROD public, kiểm tra độc lập sau đó, cùng assertion | 72 passed; 91.55 giây; 1 attempt, không retry |
 | Policy + 2 contract footer + navigation PROD sau sửa locator | 8 passed; 6.40 giây |
+| PROD sau tích hợp PR #68, Chromium, 2 worker | 80 passed; 114.66 giây; 1 attempt, không retry |
+| Account PROD sau bổ sung heading cho Docker | 1 passed; 13.55 giây |
 | Probe giả lập transport lỗi trên PROD | Lần 1 fail, lần 2 pass; final exit 7, trace lần 1 còn nguyên |
 | Cùng probe trên BUGGY | 1 fail, 1 attempt, exit 1; không retry |
 | CI Docker đầu tiên, run 48267599953, SHA d6a3088 | 58 passed, 14 failed / 72; 64.12 giây; seed/upload/cleanup thành công |
+| CI sau tích hợp main, run 48269339775, SHA 3eeb344 | 64 passed, 16 failed / 80; 88.02 giây; footer đạt; Account dừng tại locator tiêu đề |
 
 Lần PROD đầu gặp timeout điều hướng/API ở nhiều endpoint; trace đăng ký ghi
 status -1, không có HTTP response. Đây là sự cố truy cập chưa xác định được
@@ -75,6 +78,12 @@ Hai contract test có link trùng ngoài footer kiểm tra phạm vi locator.
 Sau bổ sung, baseline cũ có 74 ca; sau cập nhật PR #68 có thêm 6 ca.
 Kết quả CI sau sửa và cập nhật main được liên kết trong PR #69;
 ảnh Docker bên dưới là vòng đầu, không đại diện cho kết quả sau sửa.
+
+Vòng CI sau tích hợp main cho thấy trang Profile của image Docker cũng thiếu
+test ID `page-title`, nhưng có heading “Profile”. AccountPage đã bổ sung locator
+heading chính xác; không thay assertion hồ sơ. Lỗi này của vòng 48269339775
+được phân loại là khác biệt môi trường, chưa dùng làm bằng chứng lỗi lưu hồ sơ.
+Kết quả chạy lại tại commit mới nhất được ghi trong PR để đối chiếu bước save.
 
 Probe tạo lỗi có chủ đích chỉ kiểm tra runner, không thuộc suite nghiệp vụ và
 không được tính vào danh sách bug. Hai báo cáo probe riêng cùng trace lần đầu
@@ -123,6 +132,8 @@ Giờ trong HTML theo host chạy test (CI UTC, local Asia/Saigon).
 
 ![Docker BUGGY, vòng đầu trước sửa footer](screenshots/issue55/docker-first-run.png)
 ![PROD song song, lần kiểm tra độc lập đạt 72 test](screenshots/issue56/prod-parallel.png)
+![Docker sau tích hợp: 80 test, trước sửa locator Account](screenshots/issue55/docker-integrated.png)
+![PROD sau tích hợp: 80 passed](screenshots/issue56/prod-integrated.png)
 ![Probe PROD: lần đầu thất bại có trace](screenshots/issue56/probe-first-attempt.png)
 ![Probe PROD: lần retry đạt, runner vẫn exit 7](screenshots/issue56/probe-retry.png)
 
