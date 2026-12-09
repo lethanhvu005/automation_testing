@@ -774,3 +774,20 @@ và trace. Sáu ảnh đã được xem kiểm tra; email là dữ liệu giả,
 Kết quả lần chụp bổ sung ghi ở test-results/issue39-review-evidence-20261208.json
 (local, ignored). Ảnh chọn lọc được commit và nhúng trong PR để Vũ xem trực tiếp.
 Quy ước tự commit/push/mở PR kèm ảnh cho các task tiếp theo được lưu trong AGENTS.md.
+# CI BUGGY và chạy song song (#55, #56)
+
+Workflow `Toolshop regression` chạy toàn suite trên Docker BUGGY với 2 worker,
+không retry, xuất artifact `report-buggy-<run_id>-<attempt>` và dọn stack sau chạy.
+Job không chặn merge; cần đọc HTML/JUnit để biết kết quả test thực tế.
+
+Lệnh chạy PROD sau khi đặt `BASE_URL`, `API_URL`, `ROUTE_PREFIX`:
+
+```powershell
+.\.venv\Scripts\python.exe tools/run_regression.py --environment prod --workers 2 --browser chromium --output test-results/prod-review-new
+```
+
+Output phải là thư mục mới. PROD chỉ retry một lần với lỗi transport đã chỉ định;
+test hồi phục vẫn trả exit 7 để báo flaky, trace lần đầu được giữ riêng.
+Xem [báo cáo bàn giao và lệnh Docker](docs/ISSUES_55_56.md) cho bằng chứng,
+phân loại lỗi và phần CI PROD #43/#44 đang chờ tích hợp.
+
