@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from browser_auth import AuthState
+from browser_auth import AuthState, authenticate_context
 
 
 pytestmark = pytest.mark.regression
@@ -55,4 +55,26 @@ def test_auth_prod_restore_does_not_inject_session_storage(settings, tmp_path):
     state = AuthState(config, tmp_path / 'state.json', tmp_path / 'session.json')
     context = Mock()
     state.restore_session(context, config)
+    context.add_init_script.assert_not_called()
+
+
+@pytest.mark.parametrize('route_prefix,storage', [('', 'localStorage'), ('/#', 'sessionStorage')])
+def test_authenticate_context_scopes_token_to_configured_origin(new_context, settings, route_prefix, storage):
+    """Goal: authenticate mutable context safely. Precondition: PROD/BUGGY config. Expected: origin-only token."""
+    config = replace(settings, route_prefix=route_prefix)
+    context = new_context()
+    context.route('**/*', lambda route: route.fulfill(body='<title>Auth probe</title>', content_type='text/html'))
+    authenticate_context(context, config, 'private-token-probe')
+    page = context.new_page()
+    page.goto(config.base_url)
+    assert page.evaluate(f"window.{storage}.getItem('auth-token')") == 'private-token-probe'
+    page.goto('http://unrelated.invalid')
+    assert page.evaluate(f"window.{storage}.getItem('auth-token')") is None
+
+
+def test_authenticate_context_rejects_empty_token(settings):
+    """Goal: fail fast on bad token. Precondition: blank token. Expected: ValueError before init script."""
+    context = Mock()
+    with pytest.raises(ValueError, match='non-empty'):
+        authenticate_context(context, settings, '   ')
     context.add_init_script.assert_not_called()

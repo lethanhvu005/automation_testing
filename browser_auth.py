@@ -50,6 +50,15 @@ class AuthState:
         self.session_path.unlink(missing_ok=True)
 
 
+def authenticate_context(context: BrowserContext, settings: Settings, token: str) -> None:
+    """Attach an API-issued token to the configured UI origin without sharing session state."""
+    __tracebackhide__ = True
+    if not isinstance(token, str) or not token.strip():
+        raise ValueError('Authentication token must be a non-empty string')
+    storage = 'sessionStorage' if settings.route_prefix == '/#' else 'localStorage'
+    context.add_init_script(storage_script(origin_of(settings.base_url), storage, {'auth-token': token}))
+
+
 def capture_auth_state(browser: Browser, context_args: dict, settings: Settings,
                        token: str, directory: Path) -> AuthState:
     """Use the API token mechanism verified against real UI login on both sites."""
@@ -59,8 +68,7 @@ def capture_auth_state(browser: Browser, context_args: dict, settings: Settings,
     context = browser.new_context(**args)
     state = AuthState(settings, directory / 'storage-state.json', directory / 'session-state.json')
     try:
-        storage = 'sessionStorage' if settings.route_prefix == '/#' else 'localStorage'
-        context.add_init_script(storage_script(origin_of(settings.base_url), storage, {'auth-token': token}))
+        authenticate_context(context, settings, token)
         page = context.new_page()
         BasePage(page, settings.base_url, settings.route_prefix).open('/account')
         expect(page.get_by_test_id('page-title')).to_have_text('My account', timeout=30_000)

@@ -25,6 +25,8 @@ class CartItem:
 
 
 class CartPage(BasePage):
+    _TOTAL_SELECTOR = '[data-test="cart-total"]'
+
     def __init__(self, page: Page, base_url: str, route_prefix: str = ''):
         super().__init__(page, base_url, route_prefix)
         self.titles = page.get_by_test_id('product-title')
@@ -67,31 +69,44 @@ class CartPage(BasePage):
             return Decimal('0.00')
         return parse_money(self.total.inner_text())
 
+    def _wait_for_total_change(self, previous_total: str) -> None:
+        """Re-query the total node on each check so DOM replacement never stalls on a stale handle."""
+        self.page.wait_for_function(
+            """([selector, previous]) => {
+                const element = document.querySelector(selector);
+                if (!element) return false;
+                const text = element.textContent.trim();
+                return text.length > 0 && text !== previous;
+            }""",
+            arg=[self._TOTAL_SELECTOR, previous_total.strip()],
+            timeout=15_000,
+        )
+
     def update_quantity(self, name: str, quantity: int) -> Self:
         if isinstance(quantity, bool) or not isinstance(quantity, int) or not 1 <= quantity <= 99:
             raise ValueError('Quantity must be an integer between 1 and 99')
         if self.get_item_quantity(name) == quantity:
             return self
-        previous_total = self.total.inner_text()
-        self.quantity(name).fill(str(quantity))
-        self.quantity(name).press('Tab')
-        # Wait for a rendered change, without assuming the new business value or a /carts API.
-        self.page.wait_for_function(
-            '([element, previous]) => element.textContent.trim() !== previous.trim()',
-            arg=[self.total.element_handle(), previous_total], timeout=15_000)
+        previous_total = self.total.inner_text().strip()
+        quantity_input = self.quantity(name)
+        quantity_input.fill(str(quantity))
+        quantity_input.press('Tab')
+        # Wait for a rendered change without assuming the new business value or a /carts API.
+        self._wait_for_total_change(previous_total)
         return self
 
     def remove_item(self, name: str) -> Self:
         row = self.item_row(name)
-        previous_total = self.total.inner_text()
+        row.wait_for(state='visible', timeout=15_000)
+        remaining_rows = self.rows.count() - 1
+        previous_total = self.total.inner_text().strip()
         # The inspected remove anchor has no test ID, accessible name, or href.
         row.locator('a.btn-danger').click()
         row.wait_for(state='hidden', timeout=15_000)
-        self.total.or_(self.empty_message).wait_for(state='visible', timeout=15_000)
-        if not self.is_cart_empty():
-            self.page.wait_for_function(
-                '([element, previous]) => element.textContent.trim() !== previous.trim()',
-                arg=[self.total.element_handle(), previous_total], timeout=15_000)
+        if remaining_rows == 0:
+            self.empty_message.wait_for(state='visible', timeout=15_000)
+        else:
+            self._wait_for_total_change(previous_total)
         return self
 
     def is_cart_empty(self) -> bool:

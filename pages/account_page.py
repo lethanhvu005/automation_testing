@@ -17,6 +17,8 @@ class Profile:
 
 
 class AccountPage(BasePage):
+    _EMAIL_SELECTOR = '[data-test="email"]'
+
     def __init__(self, page: Page, base_url: str, route_prefix: str = ''):
         super().__init__(page, base_url, route_prefix)
         self.title = page.get_by_test_id('page-title').or_(
@@ -42,8 +44,14 @@ class AccountPage(BasePage):
         self.email.wait_for(state='visible', timeout=15_000)
         # Inputs render before /users/me populates the form. Avoid overwriting
         # a user's edit with the late response; tests verify the actual values.
-        self.page.wait_for_function('(email) => email.value.length > 0',
-                                    arg=self.email.element_handle(), timeout=15_000)
+        self.page.wait_for_function(
+            """(selector) => {
+                const email = document.querySelector(selector);
+                return Boolean(email && email.value.trim().length > 0);
+            }""",
+            arg=self._EMAIL_SELECTOR,
+            timeout=15_000,
+        )
         return self
 
     def read_profile(self) -> Profile:

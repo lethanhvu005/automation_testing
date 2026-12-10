@@ -6,7 +6,7 @@ import pytest
 from playwright.sync_api import APIRequestContext, Playwright
 from api_support import User, register_user, login_token
 from settings import load_settings
-from browser_auth import capture_auth_state
+from browser_auth import authenticate_context, capture_auth_state
 from report_security import redact_text, redact_trace
 
 
@@ -143,3 +143,23 @@ def authenticated_context(authenticated_context_factory):
 @pytest.fixture
 def logged_in_page(authenticated_context):
     return authenticated_context.new_page()
+
+
+@pytest.fixture
+def mutable_context_factory(new_context, api_context, user_factory, settings):
+    """Create a plugin-managed context authenticated as a fresh private API user."""
+    def create():
+        __tracebackhide__ = True
+        user = user_factory()
+        token = login_token(api_context, user)
+        context = new_context()
+        authenticate_context(context, settings, token)
+        return context, user
+    return create
+
+
+@pytest.fixture
+def mutable_logged_in_page(mutable_context_factory):
+    """Private authenticated page backed by a unique disposable API user for write tests."""
+    context, _user = mutable_context_factory()
+    return context.new_page()
