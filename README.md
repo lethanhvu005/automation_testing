@@ -925,11 +925,41 @@ PROD. Artifact test-results/docker-prod gồm startup.log, containers.log, evide
 và regression/summary.json, regression/attempt-1/report.html, junit.xml,
 outcomes.json, artifacts/. Khi có retry được phép, attempt-2 lưu riêng; hồi phục
 vẫn trả exit 7 để báo flaky. Output runner phải là thư mục mới.
+Workflow theo dõi cả tools/** để thay đổi policy được kiểm chứng lại; matrix ba
+browser vẫn thuộc #43.
 
-Workflow theo dõi cả tools/** để thay đổi policy được kiểm chứng lại. Matrix ba
-browser vẫn thuộc #43. Đang kiểm chứng lại bản tích hợp trên Docker PROD/BUGGY;
-kết quả và ảnh mới sẽ được bổ sung sau khi run hoàn tất.
+| Kiểm chứng sau đồng bộ, commit `cfbc0f0` | Kết quả |
+|---|---|
+| Local PROD: policy + Footer contract + navigation | **8 passed**, 12.84 giây |
+| Local BUGGY: Footer contract + navigation | **3 passed**, 13.55 giây |
+| [Docker PROD run 48442896449](https://github.com/lethanhvu005/automation_testing/actions/runs/48442896449) | **80 passed**, 45.669 giây theo JUnit, 0 error/skip |
+| [Docker BUGGY run 48442896506](https://github.com/lethanhvu005/automation_testing/actions/runs/48442896506) | **64 passed, 16 failed**, 99.537 giây theo JUnit, 0 error/skip |
+| PROD runner | first/final exit 0; attempts 1; retry_nodes rỗng |
+| BUGGY runner | first/final exit 1; attempts 1; không retry |
+| Startup/seed/readiness, artifact và cleanup hai stack | Đạt |
 
-Kiểm tra local sau gộp: PROD policy + Footer contract + navigation đạt 8/8;
-BUGGY Footer contract + navigation đạt 3/3. Các file CI BUGGY, tools/, AccountPage,
-contract/policy tests và tài liệu bàn giao #55/#56 khớp main sau #69.
+Đã tải và đối chiếu JUnit/summary của cả hai run. 16 ca đỏ BUGGY vẫn thuộc đúng
+các nhóm trước đồng bộ: Account 1, BDD quantity 2, Cart 3, Contact 1, slider 1,
+Login 4, Product quantity 1, toast thêm giỏ 1, search rỗng 1 và sort 1. Không phát
+sinh lỗi locator Footer hoặc lỗi setup. BDD quantity tái hiện lỗi giỏ đã biết,
+không cộng thành bug mới. Workflow BUGGY non-blocking vẫn giữ exit/test đỏ thật.
+
+Các file CI BUGGY, tools/, AccountPage, contract/policy tests và báo cáo bàn giao
+#55/#56 khớp main sau #69; thay đổi tích hợp nằm ở Footer, workflow PROD và README.
+Bản tải artifact local tại test-results/sync70-ci-48442896449/ và
+test-results/sync70-ci-48442896506/, được ignore. Report PROD hiện nằm ở
+regression/attempt-1/report.html; BUGGY ở ci-buggy/attempt-1/report.html.
+
+Ảnh cập nhật bên dưới chụp từ đúng các run tích hợp trên. Ba ảnh UI lấy nguyên từ
+artifact PROD runner; report được mở qua HTTP loopback để hiển thị đủ 80 dòng;
+ảnh Actions là trang run thật. Ảnh đã xem kiểm tra, email là dữ liệu giả, chưa
+submit. Bộ ảnh/kết quả 73 test phía trên được giữ như lịch sử trước khi gộp #69.
+
+| Minh chứng cập nhật | Ảnh |
+|---|---|
+| Catalogue Docker sau gộp | [01](docs/screenshots/issue44/integration69-20261210/01-local-catalogue.png) |
+| Chi tiết sản phẩm Docker | [02](docs/screenshots/issue44/integration69-20261210/02-local-product.png) |
+| Điều hướng/login Docker | [03](docs/screenshots/issue44/integration69-20261210/03-local-navigation.png) |
+| Report PROD 80 passed | [04](docs/screenshots/issue44/integration69-20261210/04-prod-80-report.png) |
+| Actions PROD thành công | [05](docs/screenshots/issue44/integration69-20261210/05-integrated-actions.png) |
+| Report BUGGY 64 passed/16 failed | [06](docs/screenshots/issue44/integration69-20261210/06-buggy-report.png) |
