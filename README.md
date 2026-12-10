@@ -775,23 +775,6 @@ và trace. Sáu ảnh đã được xem kiểm tra; email là dữ liệu giả,
 Kết quả lần chụp bổ sung ghi ở test-results/issue39-review-evidence-20261208.json
 (local, ignored). Ảnh chọn lọc được commit và nhúng trong PR để Vũ xem trực tiếp.
 Quy ước tự commit/push/mở PR kèm ảnh cho các task tiếp theo được lưu trong AGENTS.md.
-# CI BUGGY và chạy song song (#55, #56)
-
-Workflow `Toolshop regression` chạy toàn suite trên Docker BUGGY với 2 worker,
-không retry, xuất artifact `report-buggy-<run_id>-<attempt>` và dọn stack sau chạy.
-Job không chặn merge; cần đọc HTML/JUnit để biết kết quả test thực tế.
-
-Lệnh chạy PROD sau khi đặt `BASE_URL`, `API_URL`, `ROUTE_PREFIX`:
-
-```powershell
-.\.venv\Scripts\python.exe tools/run_regression.py --environment prod --workers 2 --browser chromium --output test-results/prod-review-new
-```
-
-Output phải là thư mục mới. PROD chỉ retry một lần với lỗi transport đã chỉ định;
-test hồi phục vẫn trả exit 7 để báo flaky, trace lần đầu được giữ riêng.
-Xem [báo cáo bàn giao và lệnh Docker](docs/ISSUES_55_56.md) cho bằng chứng,
-phân loại lỗi và phần CI PROD #43/#44 đang chờ tích hợp.
-
 
 ### AccountPage và kiểm thử khách hàng — #51/#57
 
@@ -841,7 +824,7 @@ bash toolshop/start.sh
 export BASE_URL=http://localhost:4200
 export API_URL=http://localhost:8091
 export ROUTE_PREFIX=
-python tools/run_regression.py --environment prod --workers 2 --browser chromium --output test-results/docker-prod-review-new
+python -m pytest -q -n 2 --browser chromium --tracing retain-on-failure --screenshot only-on-failure --html=test-results/docker-prod/report.html --self-contained-html --junitxml=test-results/docker-prod/results.xml --output=test-results/docker-prod/browser
 bash toolshop/start.sh logs
 bash toolshop/start.sh stop
 ```
@@ -963,3 +946,7 @@ submit. Bộ ảnh/kết quả 73 test phía trên được giữ như lịch s�
 | Report PROD 80 passed | [04](docs/screenshots/issue44/integration69-20261210/04-prod-80-report.png) |
 | Actions PROD thành công | [05](docs/screenshots/issue44/integration69-20261210/05-integrated-actions.png) |
 | Report BUGGY 64 passed/16 failed | [06](docs/screenshots/issue44/integration69-20261210/06-buggy-report.png) |
+
+## Ho?n t?c n?n CI #55/#56
+
+PR ho?n t?c #69 g? job BUGGY v? runner retry. Docker PROD #44 ???c gi? v? quay l?i ch?y pytest tr?c ti?p; artifact hi?n t?i d?ng report.html, results.xml v? browser/ b?n trong docker-prod/. C?c m?c k?t qu? t?ch h?p 80 test v? ???ng d?n regression/ ? tr?n l? l?ch s? tr??c ho?n t?c, kh?ng ph?i c?u h?nh hi?n h?nh. B? test sau ho?n t?c c?n 73 ca.

@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - 'toolshop/**'
-      - 'tools/**'
       - '.github/workflows/docker-prod.yml'
       - 'pages/**'
       - 'tests/**'
@@ -17,7 +16,6 @@ on:
     branches: [main]
     paths:
       - 'toolshop/**'
-      - 'tools/**'
       - '.github/workflows/docker-prod.yml'
       - 'pages/**'
       - 'tests/**'
@@ -61,9 +59,9 @@ jobs:
         run: |
           mkdir -p test-results/docker-prod
           bash toolshop/start.sh 2>&1 | tee test-results/docker-prod/startup.log
-      - name: Run full suite on container PROD with shared policy
+      - name: Run full suite on container PROD
         run: |
-          python tools/run_regression.py --environment prod --workers 2 --browser chromium --output test-results/docker-prod/regression
+          python -m pytest -q -n 2 --browser chromium --tracing retain-on-failure --screenshot only-on-failure --html=test-results/docker-prod/report.html --self-contained-html --junitxml=test-results/docker-prod/results.xml --output=test-results/docker-prod/browser --strict-markers
       - name: Capture actual local UI evidence
         if: success()
         run: python toolshop/evidence.py --output test-results/docker-prod/evidence

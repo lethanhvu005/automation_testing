@@ -265,20 +265,6 @@ và thư mục cùng tên bỏ `.html`: 13 ảnh, 18 trace. Trace qua hook hiệ
 quét thêm mẫu JWT/mật khẩu sinh mới không thấy khớp. Output local được ignore.
 Báo cáo PROD ở `test-results/integration-38-64-prod-final-20261208.html`.
 Chưa thay thế review chéo hoặc bằng chứng CI ba browser.
-# Đối chiếu regression Docker #55 — 09/12/2026
-
-Run [48267599953](https://github.com/lethanhvu005/automation_testing/actions/runs/48267599953)
-tại SHA `d6a3088` chạy toàn bộ 72 test trên Docker BUGGY: **58 passed, 14 failed**.
-Trong đó 13 test đỏ thuộc các nhóm hành vi đã ghi nhận bên dưới; lỗi thứ 14 là
-locator footer không tương thích DOM image Docker cũ, không tính là bug sản phẩm.
-Footer đã được bổ sung locator phù hợp và hai contract test; assertion nghiệp vụ
-và kiểm tra popup không thay đổi. Kết quả CI sau sửa được cập nhật trong PR #69.
-
-PROD public kiểm tra độc lập đạt **72 passed** với 2 worker; lần trước có timeout
-điều hướng/API được lưu riêng, chưa đủ cơ sở kết luận bug sản phẩm. Probe retry
-cố ý tạo lỗi transport không thuộc danh sách lỗi nghiệp vụ.
-Chi tiết và ảnh kiểm chứng: [bàn giao #55/#56](ISSUES_55_56.md).
-
 
 ## ACCOUNT-BUG-01 — Không lưu được hồ sơ
 
