@@ -2,7 +2,7 @@
 
 [![Toolshop regression](https://github.com/lethanhvu005/automation_testing/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lethanhvu005/automation_testing/actions/workflows/ci.yml?query=branch%3Amain)
 
-## CI ba trình duyệt — #43 (chờ Vũ review)
+## CI ba trình duyệt — #43 (đã merge PR #73)
 
 [Run `48467474139`](https://github.com/lethanhvu005/automation_testing/actions/runs/48467474139),
 source `3e104949608a6ad04ea5fbab26d6ea0537a69241`, ngày 10/12/2026.
@@ -33,9 +33,49 @@ Biến URL/prefix và Docker được thiết lập trong `.github/workflows/ci.
 Artifact `report-prod-<browser>-48467474139-1` lưu riêng HTML self-contained, JUnit,
 summary, logs và ba ảnh UI mỗi browser; upload/cleanup luôn chạy, retention 5 ngày.
 PROD pass không có trace vì dùng `retain-on-failure`; BUGGY có trace/screenshot thực trong artifact.
-Các ảnh đã mở kiểm tra trước khi chia sẻ. #45 tiếp tục kiểm chứng tải/mở trace bằng Trace Viewer;
-#43 chờ peer review trước khi merge. Badge đầu trang theo dõi `main`, matrix có hiệu lực trên
+Các ảnh đã mở kiểm tra trước khi chia sẻ. #43 đã được Vũ Approve và merge qua PR #73.
+#45 tiếp tục kiểm chứng tải/mở trace bằng Trace Viewer. Badge đầu trang theo dõi `main`, matrix có hiệu lực trên
 `main` sau khi PR được merge. Codex hỗ trợ triển khai cấu hình và đối chiếu artifact.
+
+## Tải và kiểm chứng artifact — #45
+
+CI dùng chung runner để sinh `--self-contained-html`, `--tracing=retain-on-failure`
+và `--screenshot=only-on-failure` trên cả ba browser PROD. Bước kiểm tra bundle và
+upload đều dùng `if: always()`, gồm cả BUGGY khi pytest trả exit 1.
+Mỗi artifact giữ 5 ngày, tên chứa môi trường/browser và run/attempt để tránh ghi đè.
+
+`tools/verify_artifacts.py` kiểm tra HTML không phụ thuộc CSS/JS ngoài, ảnh lỗi được nhúng PNG,
+liên kết trace là đường dẫn tương đối còn tồn tại, ZIP và JSON event không hỏng, cùng
+browser/environment và exit code của từng attempt. Kết quả ghi `artifact-index.json`
+vào output ignored. Exit 0 của công cụ chỉ xác nhận **bundle hợp lệ**; kết quả suite
+vẫn lấy từ runner/JUnit, BUGGY fail vẫn là fail.
+
+Trên **Actions → Toolshop regression → run → Artifacts**, tải artifact cần xem rồi giải nén
+**nguyên cây thư mục** vào một thư mục mới:
+
+| Artifact | Report cần mở | Index và trace |
+|---|---|---|
+| `report-prod-<browser>-<run>-<attempt>` | `regression/attempt-1/report.html` | `regression/artifact-index.json`, `regression/attempt-*/artifacts/**/trace*.zip` |
+| `report-buggy-<run>-<attempt>` | `ci-buggy/attempt-1/report.html` | `ci-buggy/artifact-index.json`, `ci-buggy/attempt-*/artifacts/**/trace*.zip` |
+
+Nếu có retry, giữ và đọc cả `attempt-1` / `attempt-2` cùng `summary.json`.
+PROD pass thường không có trace/ảnh lỗi; đây là chính sách retain-on-failure.
+Một test có nhiều browser context có thể có nhiều file `trace-1.zip`, `trace-2.zip`;
+không chỉ tìm đúng tên `trace.zip`.
+
+Ví dụ sau khi tải BUGGY, chạy trong thư mục repo và thay đường dẫn bằng thư mục đã giải nén:
+
+```powershell
+.\.venv\Scripts\python.exe tools/verify_artifacts.py --output '<artifact>/ci-buggy' --environment buggy --browser chromium
+.\.venv\Scripts\python.exe -m http.server 8876 --bind 127.0.0.1 --directory '<artifact>/ci-buggy/attempt-1'
+# Mở http://127.0.0.1:8876/report.html; mở một ca failed để xem Screenshot.
+# Cột Trace tải file ZIP tương đối; mở file bằng lệnh dưới:
+.\.venv\Scripts\python.exe -m playwright show-trace '<artifact>/ci-buggy/attempt-1/artifacts/<test>/trace-1.zip'
+```
+
+Trong Trace Viewer, chọn action rồi xem **Before/After**, **Source**, **Call/Log** và **Network**.
+Có thể dùng [Trace Viewer chính thức](https://playwright.dev/python/docs/trace-viewer)
+và chọn ZIP bằng **Select file**. Chỉ chia sẻ ảnh đã kiểm tra; không commit ZIP/report/auth state.
 
 ## Hướng dẫn vận hành hiện hành (#58)
 
@@ -180,7 +220,7 @@ tích hợp vào matrix #43 để tránh chạy trùng.
 Job **BUGGY regression (non-blocking)** vẫn chạy Chromium, không retry và dùng
 `continue-on-error: true`. Đọc Job Summary và artifact để xem kết quả thật;
 BUGGY không chặn merge nhưng ba job PROD phải thành công. Các số liệu `f22489d` phía trên
-là baseline trước matrix. #43 chờ CI trên commit bàn giao và review của Vũ.
+là baseline trước matrix. #43 đã được Vũ Approve và merge qua PR #73.
 
 Local runner tạo `<output>/summary.json`, `attempt-1/report.html`, `junit.xml`,
 `outcomes.json`, `artifacts/`. CI PROD tải lên `report-prod-<browser>-<run>-<attempt>`
