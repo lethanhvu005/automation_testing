@@ -1,5 +1,121 @@
 # Toolshop Automation Testing
 
+## Hướng dẫn hiện hành — phần Vũ, #58
+
+Mốc main `f22489d`, ngày 10/12/2026: [PROD Docker Chromium](https://github.com/lethanhvu005/automation_testing/actions/runs/48454095464)
+**80 passed**; [BUGGY Docker Chromium](https://github.com/lethanhvu005/automation_testing/actions/runs/48454095485)
+**64 passed, 16 failed**, không error/skip, một attempt mỗi môi trường.
+Các mục theo ngày phía dưới là lịch sử; câu “chưa có CI” trong mục cũ không mô tả
+trạng thái hiện tại. Matrix #43 thuộc Phan, không nằm trong PR #58.
+
+### Clone, cài và chạy trên Windows
+
+Cần Git và Python 3.12; Docker chỉ cần cho stack local. Dùng PowerShell:
+
+```powershell
+git clone https://github.com/lethanhvu005/automation_testing.git
+cd automation_testing
+$env:PYTHONUTF8='1'
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m playwright install chromium
+$env:BASE_URL='https://practicesoftwaretesting.com'
+$env:API_URL='https://api.practicesoftwaretesting.com'
+$env:ROUTE_PREFIX=''
+.\.venv\Scripts\python.exe -m pytest --collect-only -q
+.\.venv\Scripts\python.exe tools/run_regression.py --environment prod --workers 2 --browser chromium --output test-results/prod-first
+```
+
+Chạy cùng bộ test trên BUGGY public:
+
+```powershell
+$env:BASE_URL='https://with-bugs.practicesoftwaretesting.com'
+$env:API_URL='https://api-with-bugs.practicesoftwaretesting.com'
+$env:ROUTE_PREFIX='/#'
+.\.venv\Scripts\python.exe tools/run_regression.py --environment buggy --workers 2 --browser chromium --output test-results/buggy-first
+```
+
+Đặt đủ ba biến mỗi lần đổi môi trường; terminal ưu tiên hơn `.env`. Output phải
+là thư mục mới để giữ bằng chứng lần trước. Collection baseline có 80 ca gồm cả
+test nền tảng, không phải 80 yêu cầu nghiệp vụ. BUGGY exit 1 cần đọc báo cáo,
+không đổi assertion để làm xanh. Dùng tài khoản test riêng, không dùng tài khoản thật.
+
+### Chạy theo nhóm và policy
+
+Sau khi chọn môi trường:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/ui/test_login_page.py tests/ui/test_cart_page.py tests/ui/test_contact_page.py tests/ui/test_account.py -q --browser chromium
+.\.venv\Scripts\python.exe -m pytest tests/api -q
+.\.venv\Scripts\python.exe -m pytest tests/ui/test_network_block.py tests/bdd/step_defs/test_cart_quantity.py -q --browser chromium
+```
+
+Runner giới hạn 1–2 worker, mặc định 2, không tự khởi động lại worker. PROD chỉ
+retry một lần lỗi transport đủ điều kiện ở pha call; lưu attempt-1/attempt-2 riêng.
+Hồi phục vẫn exit 7 để báo flaky. BUGGY không retry. Assertion, timeout thường,
+setup/collection error không tự retry. [Chi tiết policy](docs/ISSUES_55_56.md).
+
+### API/auth fixtures
+
+| Fixture | Phạm vi và cách dùng |
+|---|---|
+| api/test_user/auth_headers | Session theo worker; tài khoản mới chỉ dùng đọc |
+| api_context/mutable_user/mutable_auth_headers | Function; tài khoản riêng cho thao tác ghi |
+| user_factory | Tạo danh tính bổ sung để kiểm tra cách ly |
+| auth_state | Theo worker/browser, ràng buộc đúng môi trường; PROD localStorage, BUGGY sessionStorage |
+| authenticated_context/logged_in_page | Context/page mới mỗi test |
+| authenticated_context_factory | Context bổ sung do plugin quản lý artifact |
+
+Token giữ trong bộ nhớ; state ở thư mục tạm, xóa khi teardown. Tài khoản public
+không tự xóa vì API xóa yêu cầu admin. Không sửa hồ sơ/mật khẩu tài khoản session.
+Hook làm sạch credential trong report/trace không thay việc xem ảnh trước chia sẻ;
+tránh chụp vùng thiết lập 2FA. `.env`, `.auth`, report và test-results được ignore.
+
+### Docker, CI và báo cáo
+
+PROD dùng `toolshop/start.sh` (Bash, Docker Linux), BUGGY dùng `toolshop/buggy.py`.
+UI/API local: `http://localhost:4200`, `http://localhost:8091`; prefix PROD rỗng,
+BUGGY `/#`. Không chạy hai stack đồng thời cùng host vì dùng chung cổng.
+Lệnh đầy đủ ở [Docker PROD](#toolshop-docker-prod--issue-44) và
+[Docker BUGGY](docs/ISSUES_55_56.md#lệnh-chạy-và-đọc-kết-quả).
+
+Trên GitHub: Actions → chọn workflow → Run workflow → chọn nhánh. Ở baseline này,
+`PROD Docker verification` chạy Chromium; `Toolshop regression` chạy BUGGY không
+chặn merge. Workflow xanh không có nghĩa BUGGY không có lỗi. CI ba browser theo #43.
+
+Local runner tạo `<output>/summary.json`, `attempt-1/report.html`, `junit.xml`,
+`outcomes.json`, `artifacts/`. CI PROD có artifact `docker-prod-<run>-<attempt>`
+với thư mục `regression/`; BUGGY có `report-buggy-<run>-<attempt>` với `ci-buggy/`.
+Artifact giữ 5 ngày; ảnh chọn lọc trong repository giữ bằng chứng lâu dài.
+
+Giải nén nguyên cây thư mục. Nếu HTML không hiện bảng khi mở file, phục vụ thư mục
+báo cáo bằng `python -m http.server 8876 --bind 127.0.0.1` rồi mở localhost:8876.
+Xem trace bằng `.\.venv\Scripts\python.exe -m playwright show-trace <đường-dẫn-trace.zip>`.
+PROD pass thường không có trace vì policy retain-on-failure.
+
+| Triệu chứng | Xử lý |
+|---|---|
+| Thiếu browser executable | Chạy playwright install đúng browser trong venv |
+| URL/prefix sai | Đặt lại đủ ba biến môi trường, kiểm tra giá trị terminal |
+| Output already exists | Chọn thư mục mới, giữ lần lỗi |
+| Docker engine chưa chạy | Khởi động Linux engine, kiểm tra docker info |
+| API timeout/không có response | Giữ trace/log, kiểm tra endpoint; chưa tính bug sản phẩm khi thiếu đối chứng |
+| BUGGY fail nhưng artifact/cleanup đạt | Đối chiếu BUG_REPORT, không đổi expected theo môi trường |
+
+### Test cases và trách nhiệm bàn giao
+
+[Bảng 7 UI, 3 API, 1 Mock, 1 BDD](docs/ISSUES_51_57.md#57--đối-chiếu-phạm-vi-nghiệm-thu)
+ánh xạ yêu cầu vào file/node. Login JSON có bốn bộ dữ liệu; BDD có hai Examples.
+[Báo cáo lỗi](docs/BUG_REPORT.md) ghi steps, expected/actual và ảnh đối chứng,
+gộp ca cùng hành vi và tách lỗi môi trường khỏi lỗi sản phẩm.
+
+Codex hỗ trợ triển khai, thực thi kiểm chứng và tài liệu phần Vũ. PR #58 chỉ sửa
+tài liệu, không thay code/test/workflow của Phan. Không xác nhận review hoặc thực
+hành bảo vệ thay thành viên; issue chỉ đóng khi đủ nghiệm thu và review chéo.
+
+---
+
 Bộ kiểm thử sử dụng Python 3.12, Playwright và Pytest. Phần bàn giao hiện tại
 gồm cấu hình PROD/BUGGY, API context, đăng ký tài khoản test, xác thực Bearer token,
 BasePage điều hướng, browser auth state và LoginPage.

@@ -1,5 +1,49 @@
 # Báo cáo lỗi Toolshop trên BUGGY
 
+## Tổng hợp hiện hành phần Vũ — #58, ngày 10/12/2026
+
+Main `f22489d`: [PROD Docker Chromium](https://github.com/lethanhvu005/automation_testing/actions/runs/48454095464)
+**80 passed**; [BUGGY Docker Chromium](https://github.com/lethanhvu005/automation_testing/actions/runs/48454095485)
+**64 passed, 16 failed**. Cùng source/assertion, 2 worker, không retry/error/skip.
+Các số 39/54/73 test phía dưới là lịch sử từng đợt, không cộng các lần chạy.
+Ghi chú “chưa có CI” trong mục cũ chỉ có hiệu lực tại ngày ghi nhận.
+
+| Nhóm phần Vũ | Test hiện tại | Ca đỏ BUGGY | PROD |
+|---|---|---:|---|
+| LOGIN-BUG-01 | test_login_valid_account_displays_authenticated_identity | 1 | Pass |
+| LOGIN-BUG-02 | test_login_invalid_or_empty_is_rejected: email-empty/password-empty/both-empty | 3 | Pass |
+| CART-BUG-01 | reads_items_and_total, updates_only_selected_quantity, BDD Examples 2/3 | 4 | Pass |
+| CART-BUG-02 | test_cart_removes_selected_item_then_last_item | 1 | Pass |
+| CONTACT-BUG-01 | test_contact_submits_zero_byte_attachment | 1 | Pass |
+| ACCOUNT-BUG-01 | test_account_profile_update_persists_after_reload | 1 | Pass |
+
+Sáu nhóm tương ứng **11 test đỏ**, không phải 11 bug độc lập. Năm test đỏ còn lại
+thuộc catalogue/product của Phan; giữ nguyên mô tả bên dưới. Gộp theo hành vi
+quan sát, chưa khẳng định nguyên nhân mã nguồn. Hai Examples không tạo thêm hai
+bug giỏ. Ca thêm giỏ của Vũ dừng tại toast đã ghi chung PRODUCT-BUG-02, không tạo
+mã CART mới cho cùng hiện tượng.
+
+Mỗi mục bên dưới có tiền điều kiện, steps, expected/actual và ảnh thật. Tái hiện
+thủ công bằng tài khoản mới đúng môi trường, không sửa tài khoản session của suite.
+Tên node required-fields cũ được giữ trong lịch sử; hiện dùng test JSON ở bảng trên.
+
+Không tính thành bug sản phẩm: hash route, schema address/ID, localStorage so với
+sessionStorage, test ID Footer/Profile cũ, mạng không có response, quyền chạy
+Playwright và probe transport cố ý tạo lỗi. POM đã xử lý locator trước lần CI cuối;
+Account đi đến PUT `/user/{id}` trả 404. Contact là lỗi validation subject, chưa
+kết luận backend upload hỏng. BUGGY xóa cart dừng ở dòng đầu, chưa chứng minh
+bước xóa cuối đạt.
+
+Bằng chứng lâu dài: ảnh từng lỗi phía dưới và ảnh report
+[PROD](screenshots/issue44/integration69-20261210/04-prod-80-report.png),
+[BUGGY](screenshots/issue44/integration69-20261210/06-buggy-report.png)
+từ vòng tích hợp trước đó (source `cfbc0f0`), không gán ảnh này cho run main mới.
+Artifact CI giữ 5 ngày; tải nguyên cây để mở HTML/trace trước khi hết hạn.
+Hướng dẫn cài/chạy/fixtures ở đầu [README](../README.md).
+Codex hỗ trợ đối chiếu và tổng hợp; Phan review phần Vũ trước nghiệm thu #58.
+
+---
+
 Ngày kiểm tra: 07/12/2026. Phạm vi: issue #48, trên baseline `cd05ce8` và các thay đổi
 local cho #53/#48. Python 3.12.10, Chromium, cùng source và assertion trên PROD/BUGGY.
 
