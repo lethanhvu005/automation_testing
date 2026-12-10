@@ -2,6 +2,41 @@
 
 [![Toolshop regression](https://github.com/lethanhvu005/automation_testing/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lethanhvu005/automation_testing/actions/workflows/ci.yml?query=branch%3Amain)
 
+## CI ba trình duyệt — #43 (chờ Vũ review)
+
+[Run `48467474139`](https://github.com/lethanhvu005/automation_testing/actions/runs/48467474139),
+source `3e104949608a6ad04ea5fbab26d6ea0537a69241`, ngày 10/12/2026.
+Mỗi job chạy toàn bộ suite trên Docker PROD được seed riêng, 2 worker, **1 attempt, không retry**;
+JUnit không có failure/error/skip:
+
+| Browser | Kết quả | Thời gian JUnit | Báo cáo thật | UI Docker thật |
+|---|---|---:|---|---|
+| Chromium | **80 passed** | 53,932 s | [HTML](docs/screenshots/issue43/prod-chromium-report.png) | [Catalogue](docs/screenshots/issue43/prod-chromium-catalogue.png) |
+| Firefox | **80 passed** | 68,659 s | [HTML](docs/screenshots/issue43/prod-firefox-report.png) | [Catalogue](docs/screenshots/issue43/prod-firefox-catalogue.png) |
+| WebKit | **80 passed** | 55,299 s | [HTML](docs/screenshots/issue43/prod-webkit-report.png) | [Catalogue](docs/screenshots/issue43/prod-webkit-catalogue.png) |
+
+[Ảnh tổng quan CI](docs/screenshots/issue43/01-ci-matrix.png) ghi nhận ba job PROD thành công.
+BUGGY Chromium cùng source: **64 passed, 16 failed**, 0 error/skip, 93,616 s, exit `1`,
+một attempt và không retry; [ảnh HTML](docs/screenshots/issue43/buggy-chromium-report.png).
+Các ca đỏ khớp baseline và [báo cáo lỗi](docs/BUG_REPORT.md); job BUGGY được đánh dấu
+non-blocking, không đổi assertion/skip/xfail để làm xanh.
+
+Lệnh regression thực chạy cho từng job PROD:
+
+```bash
+python tools/run_regression.py --environment prod --workers 2 --browser "$BROWSER" --output "$CI_OUTPUT/regression"
+python toolshop/evidence.py --browser "$BROWSER" --output "$CI_OUTPUT/evidence"
+```
+
+Biến URL/prefix và Docker được thiết lập trong `.github/workflows/ci.yml`;
+`$BROWSER` lần lượt là `chromium`, `firefox`, `webkit`.
+Artifact `report-prod-<browser>-48467474139-1` lưu riêng HTML self-contained, JUnit,
+summary, logs và ba ảnh UI mỗi browser; upload/cleanup luôn chạy, retention 5 ngày.
+PROD pass không có trace vì dùng `retain-on-failure`; BUGGY có trace/screenshot thực trong artifact.
+Các ảnh đã mở kiểm tra trước khi chia sẻ. #45 tiếp tục kiểm chứng tải/mở trace bằng Trace Viewer;
+#43 chờ peer review trước khi merge. Badge đầu trang theo dõi `main`, matrix có hiệu lực trên
+`main` sau khi PR được merge. Codex hỗ trợ triển khai cấu hình và đối chiếu artifact.
+
 ## Hướng dẫn vận hành hiện hành (#58)
 
 Mốc `main` `f22489d` (ngày 10/12/2026, ~02:11 UTC):
