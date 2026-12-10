@@ -841,7 +841,7 @@ bash toolshop/start.sh
 export BASE_URL=http://localhost:4200
 export API_URL=http://localhost:8091
 export ROUTE_PREFIX=
-python -m pytest -q -n 2 --browser chromium --tracing retain-on-failure --screenshot only-on-failure --html=report-docker.html --self-contained-html --output=test-results/docker-prod
+python tools/run_regression.py --environment prod --workers 2 --browser chromium --output test-results/docker-prod-review-new
 bash toolshop/start.sh logs
 bash toolshop/start.sh stop
 ```
@@ -910,3 +910,26 @@ Máy Windows local chưa có Docker/WSL; bằng chứng container ở trên đ�
 Ubuntu, không phải chạy Docker trên máy local. Workflow một browser phục vụ #44;
 matrix Chromium/Firefox/WebKit vẫn thuộc #43. Codex hỗ trợ Phan khảo sát source,
 triển khai, kiểm chứng, sửa tương thích Footer và tài liệu; Vũ review trước merge.
+
+### Đồng bộ #44 với main sau PR #69 — 10/12/2026
+
+Nhánh #44 đã merge main `57b37a6`, giữ nguyên CI BUGGY, runner/policy, locator
+Profile, hai contract test Footer và tài liệu/ảnh của Vũ. Xung đột duy nhất là
+Footer: giữ root contentinfo cùng app-footer > div được giới hạn bởi link GitHub
+repo; locator link dùng test-id hoặc role/tên GitHub trong đúng component.
+Các assertion UI và policy test giữ nguyên.
+
+Workflow Docker PROD gọi tools/run_regression.py với environment prod, 2 worker,
+Chromium. Exit code của runner được giữ nguyên; không dùng continue-on-error cho
+PROD. Artifact test-results/docker-prod gồm startup.log, containers.log, evidence/
+và regression/summary.json, regression/attempt-1/report.html, junit.xml,
+outcomes.json, artifacts/. Khi có retry được phép, attempt-2 lưu riêng; hồi phục
+vẫn trả exit 7 để báo flaky. Output runner phải là thư mục mới.
+
+Workflow theo dõi cả tools/** để thay đổi policy được kiểm chứng lại. Matrix ba
+browser vẫn thuộc #43. Đang kiểm chứng lại bản tích hợp trên Docker PROD/BUGGY;
+kết quả và ảnh mới sẽ được bổ sung sau khi run hoàn tất.
+
+Kiểm tra local sau gộp: PROD policy + Footer contract + navigation đạt 8/8;
+BUGGY Footer contract + navigation đạt 3/3. Các file CI BUGGY, tools/, AccountPage,
+contract/policy tests và tài liệu bàn giao #55/#56 khớp main sau #69.
