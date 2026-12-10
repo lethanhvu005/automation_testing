@@ -18,6 +18,7 @@ from verify import local_url
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--browser', choices=('chromium', 'firefox', 'webkit'), default='chromium')
     args = parser.parse_args()
     settings = load_settings()
     local_url('BASE_URL')
@@ -25,7 +26,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         p.selectors.set_test_id_attribute('data-test')
-        browser = p.chromium.launch()
+        browser = getattr(p, args.browser).launch()
         try:
             page = browser.new_page(viewport={'width': 1440, 'height': 1000})
             with page.expect_response(lambda r: urlsplit(r.url).path == '/products') as event:
@@ -45,7 +46,7 @@ def main():
             expect(login.email).to_have_value('docker-review@example.com')
             page.screenshot(path=str(args.output / '03-local-navigation.png'))
             print(json.dumps({'base_url': settings.base_url, 'observed_api_origin': api,
-                              'product_count': len(products), 'screenshots': 3, 'checks': 'passed'}))
+                              'browser': args.browser, 'product_count': len(products), 'screenshots': 3, 'checks': 'passed'}))
         finally:
             browser.close()
 

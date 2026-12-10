@@ -1,5 +1,7 @@
 # Toolshop Automation Testing
 
+[![Toolshop regression](https://github.com/lethanhvu005/automation_testing/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lethanhvu005/automation_testing/actions/workflows/ci.yml?query=branch%3Amain)
+
 ## Hướng dẫn vận hành hiện hành (#58)
 
 Mốc `main` `f22489d` (ngày 10/12/2026, ~02:11 UTC):
@@ -132,14 +134,21 @@ $env:SPRINT='sprint5-with-bugs'; $env:BASE_URL='http://localhost:4200'; $env:API
 Lệnh đầy đủ và xử lý dọn dẹp ở [Docker PROD](#toolshop-docker-prod--issue-44) và
 [Docker BUGGY](docs/ISSUES_55_56.md#lệnh-chạy-và-đọc-kết-quả).
 
-Trên GitHub: mở tab **Actions** → chọn workflow (`PROD Docker verification` hoặc `Toolshop regression`)
-→ **Run workflow** → chọn nhánh. Ở mốc `f22489d`, `PROD Docker verification` chạy Docker PROD Chromium
-(chặn lỗi thật); `Toolshop regression` chạy Docker BUGGY Chromium với `continue-on-error: true`
-(không chặn merge). Trạng thái workflow xanh trên `Toolshop regression` không có nghĩa BUGGY pass;
-cần mở Job Summary và artifact để đọc kết quả thật. CI PROD ba trình duyệt thuộc #43 (chưa merge).
+Trên GitHub: mở **Actions → Toolshop regression → Run workflow → chọn nhánh**.
+Workflow `.github/workflows/ci.yml` chạy trên PR, push vào `main` và thao tác thủ công.
+Ba job PROD trên `ubuntu-latest` có tên ổn định **PROD / chromium**, **PROD / firefox**,
+**PROD / webkit**; matrix đặt `fail-fast: false`, mỗi job chạy **full suite** với 2 worker,
+khởi tạo/seed và dọn stack Docker riêng. Lỗi PROD làm workflow thất bại; lỗi một browser
+không hủy hai browser còn lại. Workflow Chromium riêng `docker-prod.yml` của #44 được
+tích hợp vào matrix #43 để tránh chạy trùng.
+
+Job **BUGGY regression (non-blocking)** vẫn chạy Chromium, không retry và dùng
+`continue-on-error: true`. Đọc Job Summary và artifact để xem kết quả thật;
+BUGGY không chặn merge nhưng ba job PROD phải thành công. Các số liệu `f22489d` phía trên
+là baseline trước matrix. #43 chờ CI trên commit bàn giao và review của Vũ.
 
 Local runner tạo `<output>/summary.json`, `attempt-1/report.html`, `junit.xml`,
-`outcomes.json`, `artifacts/`. CI PROD tải lên `docker-prod-<run>-<attempt>`
+`outcomes.json`, `artifacts/`. CI PROD tải lên `report-prod-<browser>-<run>-<attempt>`
 chứa `startup.log`, `containers.log`, `evidence/` và `regression/`; CI BUGGY tải lên
 `report-buggy-<run>-<attempt>` chứa `ci-buggy/` và `ci-diagnostics/containers.log`
 kể cả khi suite đỏ. Artifact CI lưu 5 ngày; ảnh chọn lọc trong `docs/screenshots/` giữ bằng chứng lâu dài.
