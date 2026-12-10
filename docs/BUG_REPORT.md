@@ -2,12 +2,15 @@
 
 ## Nghiệm thu catalogue/giá và tổng hợp toàn suite — #47
 
-Nguồn đối chứng: [CI 48476468203](https://github.com/lethanhvu005/automation_testing/actions/runs/48476468203),
-source `2d9e4ec326da3b2f001bdffb9ac2fcd87428d9bb`, ngày 10/12/2026.
+Nguồn đối chứng: [CI 48479740933](https://github.com/lethanhvu005/automation_testing/actions/runs/48479740933),
+source `bf88a47bebe7b27a4c8da864404f04eb3f5c204d`, ngày 10/12/2026.
 PROD Docker **92 passed trên từng browser Chromium/Firefox/WebKit**;
 BUGGY Docker Chromium **73 passed, 19 failed**, 0 error/skip, một attempt và không retry.
-Đã tải/đọc bốn artifact; BUGGY có 31 trace ZIP và 19 PNG nhúng. Ảnh/trace trong mục này
-được ghi rõ nguồn; ảnh toàn trang sẽ được chốt lại trên CI của PR #47.
+Đã tải/đọc bốn artifact; BUGGY có 31 trace ZIP và 19 PNG nhúng. Năm PNG lỗi toàn trang trong mục này lấy nguyên từ artifact của run trên và khớp byte
+với ảnh nhúng trong HTML. Hai ảnh Trace Viewer cũng mở trace mock từ chính run này trên localhost.
+[Ảnh CI](screenshots/issue47/08-ci-handover.png),
+[HTML PROD](screenshots/issue47/09-prod-report.png),
+[HTML BUGGY](screenshots/issue47/10-buggy-report.png).
 
 | Nhóm hành vi | Node BUGGY đỏ | Hành vi sai quan sát / test phát hiện |
 |---|---:|---|
