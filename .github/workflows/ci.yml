@@ -52,6 +52,10 @@ jobs:
       - name: Run full suite on Docker PROD
         id: regression
         run: python tools/run_regression.py --environment prod --workers 2 --browser "$BROWSER" --output "$CI_OUTPUT/regression"
+      - name: Validate portable PROD report bundle
+        id: artifacts
+        if: always()
+        run: python tools/verify_artifacts.py --output "$CI_OUTPUT/regression" --environment prod --browser "$BROWSER"
       - name: Capture actual local UI in selected browser
         run: python toolshop/evidence.py --browser "$BROWSER" --output "$CI_OUTPUT/evidence"
       - name: Capture container diagnostics
@@ -64,11 +68,12 @@ jobs:
         env:
           STARTUP_OUTCOME: ${{ steps.startup.outcome }}
           TEST_OUTCOME: ${{ steps.regression.outcome }}
+          ARTIFACT_OUTCOME: ${{ steps.artifacts.outcome }}
         run: |
           {
             echo "### PROD / $BROWSER"
             echo "Commit: $GITHUB_SHA"
-            echo "Startup: $STARTUP_OUTCOME; pytest: $TEST_OUTCOME"
+            echo "Startup: $STARTUP_OUTCOME; pytest: $TEST_OUTCOME; artifact validation: $ARTIFACT_OUTCOME"
             if [ -f "$CI_OUTPUT/regression/summary.json" ]; then
               echo '```json'
               cat "$CI_OUTPUT/regression/summary.json"
@@ -115,6 +120,10 @@ jobs:
       - name: Run complete suite without retry
         id: regression
         run: python tools/run_regression.py --environment buggy --workers 2 --browser chromium --output test-results/ci-buggy
+      - name: Validate portable BUGGY report bundle
+        id: artifacts
+        if: always()
+        run: python tools/verify_artifacts.py --output test-results/ci-buggy --environment buggy --browser chromium
       - name: Capture container diagnostics
         if: always()
         run: |
@@ -125,11 +134,12 @@ jobs:
         env:
           STARTUP_OUTCOME: ${{ steps.startup.outcome }}
           TEST_OUTCOME: ${{ steps.regression.outcome }}
+          ARTIFACT_OUTCOME: ${{ steps.artifacts.outcome }}
         run: |
           {
             echo '### BUGGY regression — non-blocking'
             echo "Commit: $GITHUB_SHA"
-            echo "Startup: $STARTUP_OUTCOME; pytest: $TEST_OUTCOME"
+            echo "Startup: $STARTUP_OUTCOME; pytest: $TEST_OUTCOME; artifact validation: $ARTIFACT_OUTCOME"
             echo 'Inspect report-buggy for actual failures; a non-blocking job is not a passing suite.'
             if [ -f test-results/ci-buggy/summary.json ]; then
               echo '```json'
