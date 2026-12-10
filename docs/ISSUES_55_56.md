@@ -147,3 +147,32 @@ chưa merge PR; chờ Phan review và đối chiếu phần tích hợp còn thi
 
 Codex hỗ trợ triển khai, chạy kiểm chứng và soạn báo cáo. Kết quả tự động ở trên
 không thay cho review chéo của Phan.
+
+## Cập nhật đối chiếu sau khi merge PR #69 và PR #70 — 10/12/2026
+
+PR #69 (CI BUGGY và runner/policy) đã hoàn tất review chéo (approved) và merge vào `main` (`57b37a6`),
+tiếp theo là PR #70 (Docker PROD #44) tại `main` `f22489d`. Đối chiếu trực tiếp các lượt CI thật
+trên cùng commit `f22489d` và các lượt tái kiểm chứng BUGGY trên PR #72:
+
+| Workflow / Môi trường | Run ID | Commit | Kết quả (JUnit) | Attempts / Retry | Artifact & Cleanup |
+|---|---|---|---|---|---|
+| `PROD Docker verification` (Chromium, 2 worker) | [48454095464](https://github.com/lethanhvu005/automation_testing/actions/runs/48454095464) | `f22489d` | **80 passed**, 0 failed/error/skip (45,15 s) | 1 / `[]` | `docker-prod-48454095464-1`; stack/volume đã xóa |
+| `Toolshop regression` BUGGY (Chromium, 2 worker) | [48454095485](https://github.com/lethanhvu005/automation_testing/actions/runs/48454095485) | `f22489d` | **64 passed, 16 failed**, 0 error/skip (86,87 s) | 1 / `[]` | `report-buggy-48454095485-1` (44,1 MB); 4 container, network, 2 volume đã xóa |
+| `Toolshop regression` BUGGY trên PR #72 | [48460523160](https://github.com/lethanhvu005/automation_testing/actions/runs/48460523160) | `3da7464` | **64 passed, 16 failed**, 0 error/skip (89,05 s) | 1 / `[]` | `report-buggy-48460523160-1` (40,1 MB); 4 container, network, 2 volume đã xóa |
+| `Toolshop regression` BUGGY trên PR #72 | [48463719829](https://github.com/lethanhvu005/automation_testing/actions/runs/48463719829) | `8e13932` | **64 passed, 16 failed**, 0 error/skip (97,64 s) | 1 / `[]` | `report-buggy-48463719829-1` (44,6 MB); 4 container, network, 2 volume đã xóa |
+
+- **Phân loại failures:** Toàn bộ 16 ca đỏ BUGGY đều là **expected non-blocking regression failure**
+  thuộc 11 nhóm lỗi sản phẩm đã đối chứng pass trên PROD `48454095464` (không có lỗi Docker startup,
+  seed, locator, fixture, xung đột worker hay hạ tầng).
+- **Tính toàn vẹn artifact và bảo mật:** Đã tải và kiểm tra trực tiếp `report-buggy-48454095485-1`
+  và `report-buggy-48460523160-1`: đủ `summary.json`, `attempt-1/report.html`, `junit.xml`,
+  `outcomes.json`, `ci-diagnostics/containers.log`, 16 ảnh lỗi và 23 `trace*.zip` (cả 23 ZIP đều
+  vượt kiểm tra toàn vẹn và parse JSON hợp lệ). Quét log CI, HTML, JUnit, diagnostics và toàn bộ
+  trace không phát hiện plaintext password, JWT, Bearer token, cookie, storage state hay DB password
+  (ghi chú: API BUGGY tự trả trường `"password"` dạng hash SHA-256 64 ký tự hex trong response
+  `/users/register` và `/users/me` của tài khoản tạm trong container đã hủy sau job).
+- **Hạng mục phối hợp còn lại trước khi đóng #55:**
+  1. Cấu hình CI PROD đa trình duyệt (#43) chưa tích hợp vào `main` (PR #71 đã đóng chưa merge).
+  2. Quy tắc bảo vệ nhánh `main` chưa được bật trên GitHub Settings (`404 Branch not protected`);
+     khi kích hoạt cần chỉ chọn các check PROD làm required và giữ `BUGGY regression (non-blocking)`
+     ngoài danh sách required check.
