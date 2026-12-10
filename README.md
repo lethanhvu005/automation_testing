@@ -3,7 +3,7 @@
 [![Toolshop regression](https://github.com/lethanhvu005/automation_testing/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lethanhvu005/automation_testing/actions/workflows/ci.yml?query=branch%3Amain)
 
 Bộ kiểm thử cuối kỳ cho nhóm **Phan và Vũ**, Python 3.12 + Playwright + pytest.
-Phạm vi source `2d9e4ec`: **92 node = 33 UI + 9 API + 4 BDD + 46 nền tảng**.
+Phạm vi source `bf88a47`: **92 node = 33 UI + 9 API + 4 BDD + 46 nền tảng**.
 Đã kiểm chứng full suite Docker trên ba browser PROD; cùng source/assertion chạy BUGGY.
 Các bảng dưới đây là phạm vi nghiệm thu #46/#47; nhật ký cũ giữ riêng ở cuối trang.
 
@@ -216,26 +216,26 @@ BUGGY không retry; worker không tự restart. [Chi tiết policy](docs/ISSUES_
 
 ## Kết quả đối chứng và artifact
 
-[CI source 2d9e4ec, run 48476468203](https://github.com/lethanhvu005/automation_testing/actions/runs/48476468203):
+[CI source bf88a47, run 48479740933](https://github.com/lethanhvu005/automation_testing/actions/runs/48479740933):
 
 | Môi trường | Browser | Kết quả | Thời gian JUnit |
 |---|---|---|---:|
-| PROD Docker | Chromium | **92 passed** | 48,797 s |
-| PROD Docker | Firefox | **92 passed** | 85,662 s |
-| PROD Docker | WebKit | **92 passed** | 76,218 s |
-| BUGGY Docker | Chromium | **73 passed, 19 failed** | 89,894 s |
+| PROD Docker | Chromium | **92 passed** | 65,448 s |
+| PROD Docker | Firefox | **92 passed** | 68,590 s |
+| PROD Docker | WebKit | **92 passed** | 92,011 s |
+| BUGGY Docker | Chromium | **73 passed, 19 failed** | 105,039 s |
 
 Mỗi suite một attempt, không retry/error/skip. Cả bốn artifact đã tải và kiểm tra bằng
 `tools/verify_artifacts.py`; BUGGY có 31 trace ZIP và 19 PNG nhúng. Workflow xanh do
 BUGGY non-blocking không có nghĩa suite BUGGY pass.
 
-![CI ba browser và BUGGY](docs/screenshots/issue46/01-ci-full-suite.png)
+![CI ba browser và BUGGY](docs/screenshots/issue47/08-ci-handover.png)
 
-[HTML PROD](docs/screenshots/issue46/02-prod-docker-report.png),
-[HTML BUGGY](docs/screenshots/issue46/03-buggy-docker-report.png),
+[HTML PROD](docs/screenshots/issue47/09-prod-report.png),
+[HTML BUGGY](docs/screenshots/issue47/10-buggy-report.png),
 [Trace Viewer localhost: Source](docs/screenshots/issue47/06-trace-viewer-mock-source.png),
 [Trace Viewer localhost: Network](docs/screenshots/issue47/07-trace-viewer-mock-network.png).
-Ảnh Trace Viewer mở trace mock của source 2d9e4ec trên localhost; ảnh thao tác #46 nằm trong
+Ảnh Trace Viewer mở trace mock của source bf88a47 trên localhost; ảnh thao tác #46 nằm trong
 [bảng bằng chứng #46](docs/ISSUE_46.md#ci-docker-full-suite-và-ảnh-nghiệm-thu).
 
 Artifact `report-prod-<browser>-<run>-<attempt>` và `report-buggy-<run>-<attempt>`
