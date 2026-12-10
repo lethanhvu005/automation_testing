@@ -18,6 +18,9 @@ jobs:
     name: PROD / ${{ matrix.browser }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
