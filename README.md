@@ -1,5 +1,7 @@
 # Toolshop Automation Testing
 
+[![CI PROD v? BUGGY](https://github.com/lethanhvu005/automation_testing/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lethanhvu005/automation_testing/actions/workflows/ci.yml)
+
 Bộ kiểm thử sử dụng Python 3.12, Playwright và Pytest. Phần bàn giao hiện tại
 gồm cấu hình PROD/BUGGY, API context, đăng ký tài khoản test, xác thực Bearer token,
 BasePage điều hướng, browser auth state và LoginPage.
@@ -963,3 +965,7 @@ submit. Bộ ảnh/kết quả 73 test phía trên được giữ như lịch s�
 | Report PROD 80 passed | [04](docs/screenshots/issue44/integration69-20261210/04-prod-80-report.png) |
 | Actions PROD thành công | [05](docs/screenshots/issue44/integration69-20261210/05-integrated-actions.png) |
 | Report BUGGY 64 passed/16 failed | [06](docs/screenshots/issue44/integration69-20261210/06-buggy-report.png) |
+
+## CI ?a tr?nh duy?t ? #43
+
+Workflow ci.yml h?p nh?t Docker PROD v?o ba job Chromium, Firefox, WebKit; fail-fast=false. M?i job ch?y to?n suite qua runner chung, 2 worker, gi? exit code v? artifact report-prod-<browser>-<run>-<attempt> trong 5 ng?y. M?i browser c? stack ri?ng; log v? cleanup lu?n ch?y. BUGGY gi? job ri?ng kh?ng ch?n merge. Workflow docker-prod.yml c? ???c thay th? ?? tr?nh ch?y tr?ng Chromium. C?c k?t qu? trong m?c tr??c l? l?ch s? ki?m ch?ng tr??c matrix. Nh?nh revert/69-buggy-parallel kh?ng ???c t?ch h?p.
