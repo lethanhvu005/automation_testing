@@ -1,20 +1,21 @@
 # Toolshop Automation Testing
 
-## Hướng dẫn hiện hành — phần Vũ, #58
+## Hướng dẫn vận hành hiện hành (#58)
 
 Mốc `main` `f22489d` (ngày 10/12/2026, ~02:11 UTC):
 [PROD Docker Chromium (`48454095464`)](https://github.com/lethanhvu005/automation_testing/actions/runs/48454095464)
 **80 passed** (45,15 giây theo JUnit);
 [BUGGY Docker Chromium (`48454095485`)](https://github.com/lethanhvu005/automation_testing/actions/runs/48454095485)
 **64 passed, 16 failed** (86,87 giây theo JUnit, *expected non-blocking regression failure*),
-không error/skip, một attempt mỗi môi trường. Trên PR #72 (`3da7464`),
+không error/skip, một attempt mỗi môi trường. Trên PR #72 (`3da7464`, `8e13932`),
 [BUGGY Docker Chromium (`48460523160`)](https://github.com/lethanhvu005/automation_testing/actions/runs/48460523160)
-tái hiện cùng **64 passed, 16 failed** (89,05 giây); workflow `PROD Docker verification`
+và [(`48463719829`)](https://github.com/lethanhvu005/automation_testing/actions/runs/48463719829)
+tái hiện đồng nhất **64 passed, 16 failed**; workflow `PROD Docker verification`
 chỉ kích hoạt theo bộ lọc `paths` khi thay đổi mã nguồn/test/workflow.
 Ảnh báo cáo baseline `main` `f22489d`:
 [PROD 80 passed](docs/screenshots/issue58/prod-baseline.png),
 [BUGGY 64 passed / 16 failed](docs/screenshots/issue58/buggy-baseline.png).
-Các mục theo ngày phía dưới là nhật ký lịch sử; matrix ba trình duyệt #43 thuộc Phan, không nằm trong PR #72.
+Các mục theo ngày phía dưới là nhật ký lịch sử; cấu hình matrix ba trình duyệt (#43) nằm ngoài phạm vi PR #72.
 
 ### Clone, cài và chạy trên Windows
 
@@ -163,16 +164,18 @@ PROD pass thường không có trace vì dùng `--tracing=retain-on-failure`.
 | API timeout/không có response | Giữ trace/log, kiểm tra endpoint; chưa tính bug sản phẩm khi thiếu đối chứng |
 | BUGGY fail nhưng artifact/cleanup đạt | Đối chiếu [BUG_REPORT](docs/BUG_REPORT.md), không đổi expected theo môi trường |
 
-### Test cases và trách nhiệm bàn giao
+### Phạm vi kiểm thử và quy trình bàn giao
 
-[Bảng 7 UI, 3 API, 1 Mock, 1 BDD](docs/ISSUES_51_57.md#57--đối-chiếu-phạm-vi-nghiệm-thu)
-ánh xạ yêu cầu phần Vũ vào file/node hiện tại (Login JSON có 4 bộ dữ liệu; BDD có 2 Examples).
-[Báo cáo lỗi](docs/BUG_REPORT.md) ghi tiền điều kiện, steps, expected/actual, đối chứng PROD/BUGGY
-và ảnh thật, gộp các ca cùng hành vi và tách lỗi môi trường/hạ tầng khỏi lỗi sản phẩm.
+[Bảng đối chiếu 7 UI, 3 API, 1 Mock, 1 BDD](docs/ISSUES_51_57.md#57--đối-chiếu-phạm-vi-nghiệm-thu)
+ánh xạ đầy đủ các kịch bản xác thực, giỏ hàng, liên hệ, hồ sơ, API khách hàng, chặn ảnh và BDD
+vào file/node hiện tại (Login JSON có 4 bộ dữ liệu; BDD có 2 Examples).
+[Báo cáo lỗi](docs/BUG_REPORT.md) ghi tiền điều kiện, các bước tái hiện, kết quả mong đợi/thực tế,
+đối chứng PROD/BUGGY và ảnh minh chứng thật, gộp các ca cùng hành vi và tách bạch lỗi môi trường/hạ tầng
+khỏi lỗi sản phẩm.
 
-Các công cụ AI (Codex/Antigravity) hỗ trợ đối chiếu source/artifact, rà soát và hoàn thiện tài liệu
-phần Vũ. PR #72 chỉ cập nhật tài liệu và ảnh minh chứng phần Vũ, không sửa code/test/workflow của Phan.
-Không tự merge, không xác nhận review thay thành viên; issue chỉ đóng khi đủ nghiệm thu và review chéo.
+Công cụ AI (Codex/Antigravity) hỗ trợ đối chiếu mã nguồn/artifact, rà soát và hoàn thiện tài liệu.
+PR #72 chỉ cập nhật tài liệu vận hành và ảnh minh chứng kiểm thử, không thay đổi mã nguồn, test case
+hay workflow CI. PR chỉ được merge và issue chỉ đóng khi hoàn tất đầy đủ tiêu chí nghiệm thu và review chéo.
 
 ---
 
@@ -180,7 +183,7 @@ Không tự merge, không xác nhận review thay thành viên; issue chỉ đó
 
 > Các mục bên dưới lưu trữ biên bản từng đợt bàn giao trước đây. Số lượng test, trạng thái review
 > và ghi chú CI trong từng mục chỉ phản ánh thời điểm ghi nhận; luôn dùng
-> [Hướng dẫn hiện hành](#hướng-dẫn-hiện-hành--phần-vũ-58) phía trên khi vận hành.
+> [Hướng dẫn vận hành hiện hành](#hướng-dẫn-vận-hành-hiện-hành-58) phía trên khi vận hành.
 
 ### Đợt khởi tạo #54, #52 (lịch sử ngày 06/12/2026 — đã tích hợp)
 
@@ -223,7 +226,7 @@ Kết quả local lịch sử ngày 06/12/2026 trên Python 3.12 (10 test nền 
 | Kiểm tra offline trước commit | 6 passed, 4 deselected |
 
 Tại mốc 06/12/2026 chưa có workflow CI; hiện hệ thống đã có workflow GitHub Actions cho
-Docker PROD Chromium và Docker BUGGY (xem [Hướng dẫn hiện hành](#hướng-dẫn-hiện-hành--phần-vũ-58)).
+Docker PROD Chromium và Docker BUGGY (xem [Hướng dẫn vận hành hiện hành](#hướng-dẫn-vận-hành-hiện-hành-58)).
 
 ## Cài đặt trên Windows
 

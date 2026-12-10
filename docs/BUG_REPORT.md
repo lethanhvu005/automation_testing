@@ -1,17 +1,18 @@
 # Báo cáo lỗi Toolshop trên BUGGY
 
-## Tổng hợp hiện hành phần Vũ — #58, ngày 10/12/2026
+## Tổng hợp báo cáo lỗi hiện hành (#58) — 10/12/2026
 
 Mốc `main` `f22489d` (ngày 10/12/2026, ~02:11 UTC):
 [PROD Docker Chromium (`48454095464`)](https://github.com/lethanhvu005/automation_testing/actions/runs/48454095464)
 **80 passed** (45,15 giây theo JUnit);
 [BUGGY Docker Chromium (`48454095485`)](https://github.com/lethanhvu005/automation_testing/actions/runs/48454095485)
-**64 passed, 16 failed** (86,87 giây theo JUnit). Trên PR #72 (`3da7464`, 02:59 UTC),
+**64 passed, 16 failed** (86,87 giây theo JUnit). Trên PR #72 (`3da7464`, `8e13932`),
 [BUGGY Docker Chromium (`48460523160`)](https://github.com/lethanhvu005/automation_testing/actions/runs/48460523160)
-tái hiện cùng **64 passed, 16 failed** (89,05 giây). Cùng source/assertion, 2 worker, không retry/error/skip.
+và [(`48463719829`)](https://github.com/lethanhvu005/automation_testing/actions/runs/48463719829)
+tái hiện đồng nhất **64 passed, 16 failed**. Cùng source/assertion, 2 worker, không retry/error/skip.
 Các số 39/54/73 test phía dưới là lịch sử từng đợt, không cộng dồn giữa các lần chạy.
 
-| Nhóm phần Vũ | Test hiện tại | Ca đỏ BUGGY | PROD (`48454095464`) |
+| Nhóm lỗi | Test hiện tại | Ca đỏ BUGGY | PROD (`48454095464`) |
 |---|---|---:|---|
 | LOGIN-BUG-01 | `tests/ui/test_login_page.py::test_login_valid_account_displays_authenticated_identity` | 1 | Pass |
 | LOGIN-BUG-02 | `tests/ui/test_login_page.py::test_login_invalid_or_empty_is_rejected` (`email-empty`, `password-empty`, `both-empty`) | 3 | Pass |
@@ -20,19 +21,20 @@ Các số 39/54/73 test phía dưới là lịch sử từng đợt, không cộ
 | CONTACT-BUG-01 | `tests/ui/test_contact_page.py::test_contact_submits_zero_byte_attachment` | 1 | Pass |
 | ACCOUNT-BUG-01 | `tests/ui/test_account.py::test_account_profile_update_persists_after_reload` | 1 | Pass |
 
-Sáu nhóm phần Vũ tương ứng **11 test đỏ**, không phải 11 bug độc lập. Năm test đỏ còn lại
-(`CAT-BUG-01..03`, `PRODUCT-BUG-01..02`) thuộc catalogue/product phần Phan; giữ nguyên mô tả bên dưới
-(tổng 16 test đỏ thuộc 11 nhóm hành vi quan sát, chưa khẳng định nguyên nhân mã nguồn).
-Hai BDD Examples không tạo thêm hai bug giỏ mới. Ca thêm giỏ
+Sáu nhóm lỗi thuộc phạm vi xác thực, giỏ hàng, liên hệ và hồ sơ tương ứng **11 test đỏ**,
+không phải 11 bug độc lập. Năm test đỏ còn lại (`CAT-BUG-01..03`, `PRODUCT-BUG-01..02`) thuộc
+nhóm catalogue và chi tiết sản phẩm, giữ nguyên mô tả đối chứng bên dưới (tổng 16 test đỏ
+thuộc 11 nhóm hành vi quan sát, chưa khẳng định nguyên nhân mã nguồn). Hai BDD Examples không
+tạo thêm hai bug giỏ mới. Ca thêm giỏ
 `tests/ui/test_product_cart.py::test_product_add_to_cart_shows_confirmation_and_quantity` dừng tại toast
 đã ghi chung `PRODUCT-BUG-02`, không tạo mã CART mới cho cùng hiện tượng.
 
-Các ca khác phần Vũ đều **Pass trên cả PROD và BUGGY** ở mốc `f22489d`:
+Các ca kiểm thử khác trong cùng phạm vi đều **Pass trên cả PROD và BUGGY** ở mốc `f22489d`:
 login `nonexistent`, Contact thiếu subject/message, cách ly giỏ hai context,
 3 ca API (`test_customer.py`, `test_auth_missing_token_is_unauthorized`) và 1 ca Mock chặn ảnh (`test_network_block.py`).
 
-Mỗi mục bên dưới có tiền điều kiện, steps, expected/actual và ảnh thật. Tái hiện
-thủ công bằng tài khoản mới đúng môi trường, không sửa tài khoản session của suite.
+Mỗi mục bên dưới có tiền điều kiện, các bước tái hiện, kết quả mong đợi/thực tế và ảnh thật.
+Tái hiện thủ công bằng tài khoản mới đúng môi trường, không sửa tài khoản session của suite.
 Tên node required-fields cũ được giữ trong lịch sử kèm chú thích ánh xạ sang test JSON hiện hành.
 
 Không tính thành bug sản phẩm: hash route, schema address/ID, `localStorage` so với
@@ -50,8 +52,8 @@ mở/parse hợp lệ, không rò rỉ plaintext password, JWT, Bearer token, co
 (riêng API BUGGY `/users/register` và `/users/me` tự trả trường `"password"` dạng hash SHA-256 64 ký tự hex
 của tài khoản tạm trong container đã bị hủy sau job).
 Artifact CI giữ 5 ngày; tải nguyên cây để mở HTML/trace trước khi hết hạn.
-Hướng dẫn cài/chạy/fixtures ở đầu [README](../README.md).
-Các công cụ AI (Codex/Antigravity) hỗ trợ đối chiếu source/artifact và tổng hợp tài liệu; Phan review phần Vũ trước nghiệm thu #58.
+Hướng dẫn cài đặt, cấu hình và vận hành ở đầu [README](../README.md).
+Công cụ AI (Codex/Antigravity) hỗ trợ đối chiếu mã nguồn/artifact và tổng hợp tài liệu; báo cáo được chuyển review chéo trước khi nghiệm thu #58.
 
 ---
 
