@@ -1,0 +1,56 @@
+services:
+  mariadb:
+    image: mariadb:10.11@sha256:aed943ea1f5904cc600bc1459fb25fe09b1a4cf76b6c1ef9a65af57a8b9f1738
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?runtime password required}
+      MARIADB_DATABASE: toolshop
+      MARIADB_USER: toolshop
+      MARIADB_PASSWORD: ${DB_PASSWORD:?runtime password required}
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    volumes:
+      - database:/var/lib/mysql
+
+  laravel-api:
+    image: testsmith/practice-software-testing-${SPRINT:-sprint5-with-bugs}-api@sha256:20f0de5742ad0f27bf414058b040ee56d4c85016858fef01b53c2de88adf55dd
+    working_dir: /var/www
+    environment:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_URL: http://localhost:8091
+      DB_CONNECTION: mysql
+      DB_HOST: mariadb
+      DB_PORT: '3306'
+      DB_DATABASE: toolshop
+      DB_USERNAME: toolshop
+      DB_PASSWORD: ${DB_PASSWORD:?runtime password required}
+      CACHE_DRIVER: file
+      SESSION_DRIVER: file
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: log
+      DISABLE_LOGGING: 'true'
+    volumes:
+      - api-code:/var/www
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  web:
+    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+    ports: ['127.0.0.1:8091:80']
+    volumes:
+      - api-code:/var/www:ro
+      - ./nginx.buggy.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [laravel-api]
+
+  angular-ui:
+    image: testsmith/practice-software-testing-${SPRINT:-sprint5-with-bugs}-ui@sha256:033eb581fdd7466b7ed78f3553cfa93f00867fa010fba281f3a007043919deb4
+    ports: ['127.0.0.1:4200:4200']
+    command: [ng, serve, --host, 0.0.0.0, --port, '4200']
+
+volumes:
+  database:
+  api-code:

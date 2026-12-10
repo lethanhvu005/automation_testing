@@ -19,7 +19,8 @@ class Profile:
 class AccountPage(BasePage):
     def __init__(self, page: Page, base_url: str, route_prefix: str = ''):
         super().__init__(page, base_url, route_prefix)
-        self.title = page.get_by_test_id('page-title')
+        self.title = page.get_by_test_id('page-title').or_(
+            page.get_by_role('heading', name='Profile', exact=True))
         self.profile_link = page.get_by_test_id('nav-profile')
         self.first_name = page.get_by_test_id('first-name')
         self.last_name = page.get_by_test_id('last-name')
