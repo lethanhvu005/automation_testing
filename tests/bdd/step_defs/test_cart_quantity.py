@@ -11,16 +11,16 @@ scenarios('cart_quantity.feature')
 
 
 @given('a private cart with one available product', target_fixture='private_cart')
-def private_cart(page, base_url, route_prefix):
-    """Precondition: function-scoped anonymous context and an available product from live catalog."""
-    home = HomePage(page, base_url, route_prefix).open()
+def private_cart(mutable_logged_in_page, base_url, route_prefix):
+    """Precondition: private API-registered user in an isolated context and an available catalog product."""
+    home = HomePage(mutable_logged_in_page, base_url, route_prefix).open()
     ids = {str(item['id']) for item in home.last_products if not item.get('is_rental')
            and item.get('in_stock', True) and item.get('stock', 99) >= 3}
     selected = next((item for item in home.read_products() if item.product_id in ids), None)
     assert selected is not None, 'Cart quantity scenario requires stock >= 3'
     product = home.open_product(selected.name).add_to_cart()
     expect(product.cart_quantity).to_have_text('1')
-    cart = CartPage(page, base_url, route_prefix).open_cart()
+    cart = CartPage(mutable_logged_in_page, base_url, route_prefix).open_cart()
     return cart, selected
 
 

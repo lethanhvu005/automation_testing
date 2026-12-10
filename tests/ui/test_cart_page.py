@@ -1,4 +1,4 @@
-"""Cart business checks use UI prices and a private browser context per test."""
+"""Cart business checks use UI prices and a private API-registered account per test."""
 from decimal import Decimal
 import re
 
@@ -12,15 +12,15 @@ pytestmark = [pytest.mark.ui, pytest.mark.regression]
 
 
 @pytest.fixture
-def populated_cart(page, api_context, base_url, route_prefix):
-    return _populate_cart(page, api_context, base_url, route_prefix)
+def populated_cart(mutable_logged_in_page, api_context, base_url, route_prefix):
+    return _populate_cart(mutable_logged_in_page, api_context, base_url, route_prefix)
 
 
 def _populate_cart(page, api_context, base_url, route_prefix, item_count=2):
-    """Use ProductPage #38 to populate a private anonymous cart through the UI.
+    """Use ProductPage #38 to populate a private authenticated cart through the UI.
 
-    Only catalog reads use the API. Every cart belongs to a fresh function-scoped
-    browser context, never to the shared read-only session account.
+    Only catalog reads use the API. Every cart belongs to a fresh disposable API user
+    in its own function-scoped browser context, never the shared read-only session account.
     """
     response = api_context.get('/products')
     try:
@@ -85,11 +85,12 @@ def test_cart_removes_selected_item_then_last_item(populated_cart):
 
 
 def test_cart_is_isolated_from_another_context(
-        populated_cart, new_context, api_context, base_url, route_prefix):
-    """Goal: isolate carts. Precondition: two contexts. Expected: one-row and two-row carts stay separate."""
+        populated_cart, mutable_context_factory, api_context, base_url, route_prefix):
+    """Goal: isolate carts. Precondition: two private API users in separate contexts. Expected: carts stay separate."""
     cart, prices = populated_cart
+    other_context, _other_user = mutable_context_factory()
     other, other_prices = _populate_cart(
-        new_context().new_page(), api_context, base_url, route_prefix, item_count=1)
+        other_context.new_page(), api_context, base_url, route_prefix, item_count=1)
     assert [item.name for item in other.get_cart_items()] == list(other_prices)
     assert len(other.get_cart_items()) == 1
     assert {item.name for item in cart.get_cart_items()} == set(prices)
