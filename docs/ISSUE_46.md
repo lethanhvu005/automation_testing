@@ -61,3 +61,38 @@ Report/trace và auth state giữ ignored. CI phải chạy full suite Docker tr
 và full BUGGY trước khi bàn giao; không dùng kết quả targeted thay cho CI.
 #46 chờ Vũ review trước khi merge/đóng. Codex hỗ trợ triển khai, khảo sát API và kiểm chứng;
 Phan/Vũ kiểm tra và chịu trách nhiệm phần code mình đứng tên.
+
+## CI Docker full suite và ảnh nghiệm thu
+
+[Run `48476468203`](https://github.com/lethanhvu005/automation_testing/actions/runs/48476468203),
+source `2d9e4ec326da3b2f001bdffb9ac2fcd87428d9bb`:
+
+| Môi trường | Browser | Kết quả | Thời gian JUnit |
+|---|---|---|---:|
+| PROD | Chromium | **92 passed** | 48,797 s |
+| PROD | Firefox | **92 passed** | 85,662 s |
+| PROD | WebKit | **92 passed** | 76,218 s |
+| BUGGY | Chromium | **73 passed, 19 failed** | 89,894 s |
+
+Mỗi suite một attempt, không retry/error/skip. Đã tải bốn artifact, đọc JUnit/summary
+và chạy lại trình kiểm tra bundle. BUGGY giữ exit `1`, có 31 trace ZIP và 19 ảnh nhúng.
+So với baseline 86 node, ba API mới pass; ba node mới đỏ vẫn thuộc CART-BUG-01/CAT-BUG-01.
+Có **11 nhóm hành vi lỗi**, không tính 19 node fail là 19 bug.
+
+| Bằng chứng | Nguồn thật |
+|---|---|
+| [CI full suite](screenshots/issue46/01-ci-full-suite.png) | Trang Actions của run trên |
+| [Report PROD](screenshots/issue46/02-prod-docker-report.png) | HTML Docker Chromium, 92 dòng |
+| [Report BUGGY](screenshots/issue46/03-buggy-docker-report.png) | HTML Docker Chromium, 73/19 |
+| [Mock rỗng](screenshots/issue46/04-prod-public-mock-empty.png) | PROD public; gọi test mock hiện hành, chụp khi empty message đã xuất hiện |
+| [Bỏ mock phục hồi](screenshots/issue46/05-prod-public-mock-restored.png) | Cùng test, card/tên/giá thật đã phục hồi |
+| [BDD search](screenshots/issue46/06-prod-public-bdd-search.png) | Hook after-step trong pytest thật, Example pliers/1 |
+| [BDD product](screenshots/issue46/07-prod-public-bdd-product.png) | Cùng Example, sau khi assertion danh tính/giá đạt |
+| [BDD cart](screenshots/issue46/08-prod-public-bdd-cart.png) | Cùng Example, sau khi toàn bộ quantity/giá/tổng đạt; pytest 1 passed |
+| [BUGGY mock](screenshots/issue46/09-buggy-docker-mock-empty.png) | PNG failure gốc từ artifact Docker; không có thông báo empty |
+| [BUGGY BDD cart](screenshots/issue46/10-buggy-docker-bdd-cart.png) | PNG failure gốc; unit price 14,15, quantity 1 nhưng subtotal 0 |
+
+Ảnh local public là minh chứng bổ sung thao tác, không được ghi là UI Docker.
+Các số giá ở ảnh là quan sát của lần chạy, không cố định trong test.
+Đã mở kiểm tra cả 10 ảnh trước khi chia sẻ; không chỉnh sửa hay dựng kết quả.
+Trên BUGGY, BDD dừng tại subtotal sai nên không ghi nhận assertion grand total phía sau là đã chạy.
