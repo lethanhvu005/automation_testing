@@ -2,6 +2,12 @@
 
 [![Toolshop regression](https://github.com/lethanhvu005/automation_testing/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lethanhvu005/automation_testing/actions/workflows/ci.yml?query=branch%3Amain)
 
+## Phạm vi catalogue/API/mock/BDD — #46
+
+[Bảng 7 UI + 3 API + 1 Mock + 1 BDD và lệnh kiểm chứng](docs/ISSUE_46.md).
+Sáu node bổ sung nâng collection từ 86 lên 92. Run 48476468203: PROD 92 passed trên ba browser,
+BUGGY 73 passed/19 failed; ảnh quá trình và kết quả nằm trong tài liệu bàn giao. Chờ Vũ review.
+
 ## CI ba trình duyệt — #43 (đã merge PR #73)
 
 [Run `48467474139`](https://github.com/lethanhvu005/automation_testing/actions/runs/48467474139),
