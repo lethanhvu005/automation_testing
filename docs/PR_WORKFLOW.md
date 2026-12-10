@@ -1,5 +1,38 @@
 # Quy trình Git và review — issue #42
 
+## Bằng chứng hiện hành — 10/12/2026
+
+- #42 đã được nghiệm thu: [issue #42](https://github.com/lethanhvu005/automation_testing/issues/42).
+  Main protected=true; API branches/main công bố required checks **PROD / chromium**,
+  **PROD / firefox**, **PROD / webkit**, áp dụng non-admin.
+- Phan xác nhận Vũ đã bật **Require a pull request before merging** và **Require approvals=1**.
+  Đây là xác nhận của Phan; tài khoản Phan chỉ có quyền WRITE, API chi tiết protection trả 404.
+  Không khẳng định đã đọc được dismiss stale/bypass admin/strict từ API.
+- Ít nhất ba PR có review đúng HEAD, CI ba browser PROD và đã merge:
+  [#73 — Phan](https://github.com/lethanhvu005/automation_testing/pull/73),
+  [#74 — Vũ](https://github.com/lethanhvu005/automation_testing/pull/74),
+  [#75 — Phan](https://github.com/lethanhvu005/automation_testing/pull/75).
+  Repo public, main có commit của cả hai người; không có tracked file khớp ignore khi kiểm tra.
+- PR #65 đã được Vũ APPROVED đúng HEAD và merge. Các ghi chú “chưa CI/chưa protected”
+  theo ngày 08/12 bên dưới là lịch sử, không phải trạng thái hiện hành.
+
+## Chốt issue sau review và CI
+
+1. Trong lúc triển khai dùng Refs #issue nếu còn thiếu nghiệm thu hoặc PR chỉ làm một phần.
+2. Trước merge, người merge đối chiếu đủ phạm vi, CI và Approve của người còn lại trên HEAD cuối.
+3. Nếu PR hoàn tất issue, đổi liên kết trong mô tả thành Closes #issue hoặc thiết lập Development link.
+   Approve/merge một PR chỉ ghi Refs không tự đóng issue.
+4. Nếu PR đã merge mà issue còn mở, cập nhật checklist và biên bản (PR, người review, source SHA,
+   run CI, kết quả và ảnh) rồi Close as completed sau khi đủ tiêu chí. Không đóng nhầm phần phụ thuộc.
+5. Với PR phụ thuộc, hoàn tất PR gốc trước, retarget PR sau về main, cập nhật nhánh và kiểm chứng
+   trên HEAD cuối trước review/merge. Không tự merge PR của mình thay peer review.
+
+Thư mục output mặc định của lệnh pytest trực tiếp là test-results/playwright-default.
+Playwright chỉ dọn thư mục con này; runner luôn dùng output riêng cho mỗi lần/attempt.
+Chọn --output=test-results/<ten-moi> nếu cần giữ nhiều lượt trực tiếp.
+
+---
+
 Phan và Vũ có trách nhiệm ngang nhau: tự triển khai, kiểm chứng, sửa góp ý cho phần
 được phân công; review chéo phần của người còn lại. Quyền quản trị repository của
 Vũ chỉ dùng để cấu hình GitHub, không tạo vai trò leader.

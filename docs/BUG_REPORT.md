@@ -1,5 +1,137 @@
 # Báo cáo lỗi Toolshop trên BUGGY
 
+## Nghiệm thu catalogue/giá và tổng hợp toàn suite — #47
+
+Nguồn đối chứng: [CI 48476468203](https://github.com/lethanhvu005/automation_testing/actions/runs/48476468203),
+source `2d9e4ec326da3b2f001bdffb9ac2fcd87428d9bb`, ngày 10/12/2026.
+PROD Docker **92 passed trên từng browser Chromium/Firefox/WebKit**;
+BUGGY Docker Chromium **73 passed, 19 failed**, 0 error/skip, một attempt và không retry.
+Đã tải/đọc bốn artifact; BUGGY có 31 trace ZIP và 19 PNG nhúng. Ảnh/trace trong mục này
+được ghi rõ nguồn; ảnh toàn trang sẽ được chốt lại trên CI của PR #47.
+
+| Nhóm hành vi | Node BUGGY đỏ | Hành vi sai quan sát / test phát hiện |
+|---|---:|---|
+| LOGIN-BUG-01 | 1 | Menu sai danh tính sau login — login valid |
+| LOGIN-BUG-02 | 3 | Thiếu validation required — login JSON email-empty/password-empty/both-empty |
+| CART-BUG-01 | 6 | Subtotal dòng bằng 0 — 2 test Cart, 2 Examples BDD quantity, 2 Examples BDD tìm→giỏ |
+| CART-BUG-02 | 1 | Xóa không loại bỏ dòng — cart remove |
+| CONTACT-BUG-01 | 1 | Đã chọn subject vẫn báo required — Contact file 0 byte |
+| ACCOUNT-BUG-01 | 1 | Lưu profile trả 404 — account persistence |
+| CAT-BUG-01 | 2 | Thiếu empty message — search missing và mocked empty catalogue |
+| CAT-BUG-02 | 1 | Chọn Low-High nhưng giá không tăng — sort |
+| CAT-BUG-03 | 1 | Slider 10/20 nhưng giá ngoài khoảng — filter slider |
+| PRODUCT-BUG-01 | 1 | Bấm tăng quantity nhưng input không đổi — product quantity |
+| PRODUCT-BUG-02 | 1 | Add có badge nhưng toast báo lỗi — product cart |
+| **Tổng** | **19** | **11 nhóm hành vi; không phải 19 bug độc lập** |
+
+Ba node mới đỏ của #46 là bằng chứng bổ sung cho CART-BUG-01/CAT-BUG-01, không tăng số nhóm.
+Các nhóm được gộp theo hành vi đã quan sát; không khẳng định chung một root cause trong mã nguồn
+khi chưa điều tra mã ứng dụng. Chín API node pass cả hai môi trường; không khai thêm bug API.
+Category, brand, chi tiết theo ID động và tab GitHub đều pass; không biến khác biệt dữ liệu thành lỗi.
+
+### CAT-BUG-01 — Empty state thiếu thông báo
+
+**Tiền điều kiện:** context mới, catalogue seeded; mock chỉ can thiệp đúng API origin/path,
+hoặc search bằng keyword không tồn tại trong JSON.
+
+**Các bước:** mở home → tìm keyword lạ; biến thể độc lập: page.route trước navigation,
+fulfill /products với HTTP 200, data=[] và pagination rỗng; quan sát vùng catalogue.
+
+**Mong đợi:** 0 card và `There are no products found.`, như PROD.
+**Thực tế BUGGY:** 0 card nhưng không có empty message/no-results. Với search còn có caption
+0 products found; với catalogue bị mock vùng kết quả trống. Trace xác nhận route đã fulfill,
+POM last_products rỗng và assertion count 0 đã pass, nên không quy lỗi cho route không hoạt động.
+
+**Test:** `tests/ui/test_search.py::test_search_keywords_return_expected_results[chromium-missing]`,
+`tests/ui/test_network_mock.py::test_catalogue_mocked_empty_response_shows_empty_state_and_recovers[chromium]`.
+Hai ca thuộc cùng nhóm thiếu phản hồi empty state. Trên BUGGY, nhánh phục hồi sau assert lỗi
+không được chạy; trên PROD nhánh unroute/reload phục hồi đã pass.
+
+[Search screenshot](screenshots/issue47/01-search-empty.png),
+[mock BUGGY Docker](screenshots/issue46/09-buggy-docker-mock-empty.png),
+[empty message PROD public](screenshots/issue46/04-prod-public-mock-empty.png).
+[Trace Viewer Source](screenshots/issue47/06-trace-viewer-mock-source.png) và
+[Network Fetch](screenshots/issue47/07-trace-viewer-mock-network.png) mở chính trace mới trên
+localhost, chặn kết nối ra ngoài; request products trả 200 với route `fulfilled`.
+
+### CAT-BUG-02 — Sort giá theo label Low-High sai thứ tự
+
+**Tiền điều kiện:** home mới, giá/card lấy động.
+**Các bước:** chọn đúng label `Price (Low - High)` → chờ response/DOM đồng bộ → đọc dãy giá.
+**Mong đợi:** danh sách không rỗng và dãy tăng dần.
+**Thực tế BUGGY:** dãy không tăng; assertion so sánh với sorted(prices) thất bại.
+Không chọn thẳng giá trị option đúng để né hành vi label bị sai.
+
+**Test:** `tests/ui/test_sort.py::test_sort_price_low_to_high_returns_ascending_prices[chromium]`.
+PROD pass cùng thao tác/assertion trên cả ba browser.
+[Ảnh sort từ CI](screenshots/issue47/02-sort-price.png). Số giá quan sát trong report/ảnh là
+dữ liệu tại thời điểm chạy, không phải hằng số test.
+
+### CAT-BUG-03 — Slider không giới hạn kết quả theo khoảng đã chọn
+
+**Tiền điều kiện:** catalogue có sản phẩm trong [10,20].
+**Các bước:** dùng phím di chuyển hai tay nắm thật đến 10/20 → kiểm ARIA → đọc giá tất cả card.
+**Mong đợi:** ARIA đúng và mọi giá trong [10,20], danh sách không rỗng.
+**Thực tế BUGGY:** ARIA đúng 10/20, nhưng có card giá ngoài khoảng; assertion domain thất bại.
+Test đã đi qua bước điều khiển slider; không phân loại là lỗi thao tác không di chuyển được handle.
+
+**Test:** `tests/ui/test_filter.py::test_price_slider_selected_range_limits_product_prices[chromium]`.
+PROD pass cùng test. [Ảnh slider từ CI](screenshots/issue47/03-slider-price.png).
+
+### PRODUCT-BUG-01 — Nút tăng quantity không cập nhật input
+
+**Tiền điều kiện:** sản phẩm còn stock lấy động; set input về 2.
+**Các bước:** mở detail → nhập 2 → bấm increase → kiểm input.
+**Mong đợi:** quantity=3; trên PROD chuỗi tiếp tục decrease về 2.
+**Thực tế BUGGY:** vẫn 2 sau click increase; expect value 3 thất bại.
+Lượt CI này dừng tại increase, không ghi bước decrease phía sau là đã chạy trên BUGGY.
+
+**Test:** `tests/ui/test_product.py::test_product_quantity_buttons_update_selected_quantity[chromium]`.
+[Ảnh quantity=2 sau tăng](screenshots/issue47/04-product-quantity.png). Các đợt tái hiện riêng
+decrease được giữ trong phần lịch sử, không tính thêm một bug từ cùng nhóm điều khiển quantity.
+
+### PRODUCT-BUG-02 — Toast lỗi dù sản phẩm đã được thêm
+
+**Tiền điều kiện:** user API riêng, login UI, giỏ mới, product động còn hàng.
+**Các bước:** nhập quantity 2 → Add to cart → đọc toast/badge.
+**Mong đợi:** `Product added to shopping cart.`; tiếp tục kiểm cart quantity và giá trên PROD.
+**Thực tế BUGGY:** `Oeps, something went wrong.` trong khi badge đã tăng.
+Không đổi assertion để chấp nhận toast lỗi. BDD khác đi tiếp được đến cart và ghi nhận
+subtotal=0 tại CART-BUG-01; đó không phải bằng chứng test toast đã chạy các assertion sau điểm fail.
+
+**Test:** `tests/ui/test_product_cart.py::test_product_add_to_cart_shows_confirmation_and_quantity[chromium]`.
+[Ảnh toast và badge](screenshots/issue47/05-product-toast.png).
+
+### BDD tìm→giỏ bổ sung CART-BUG-01
+
+User riêng cho từng Example; search pliers/1 hoặc hammer/2 → mở product đúng ID/tên/giá →
+Add → checkout. Danh tính product, quantity và unit price đúng; subtotal BUGGY bằng 0,
+khác đơn giá × quantity. PROD đạt cả subtotal và grand total với cùng assertion.
+[Ảnh cart BUGGY Docker](screenshots/issue46/10-buggy-docker-bdd-cart.png),
+[cart PROD public](screenshots/issue46/08-prod-public-bdd-cart.png).
+Không ghi assertion grand total trên BUGGY là đã chạy sau khi subtotal thất bại.
+
+### Giới hạn và phân loại
+
+- Chỉ ghi bug khi PROD pass và BUGGY fail cùng expected, có ảnh/trace và hành vi sai quan sát.
+- Hash route, ID chuỗi/số, QUERY/GET, schema address, sessionStorage và khác tên brand thuộc cấu hình.
+- Contact hiện dừng ở subject validation; không kết luận backend upload hỏng.
+- Account quan sát request lưu trả 404; không nhầm với lỗi restore token đã được POM/fixture xử lý.
+- BUGGY chỉ chạy Chromium theo job regression; không khẳng định đã chạy BUGGY ba browser.
+- Report/trace qua hook redaction và validator; ảnh đã mở kiểm tra trước khi chia sẻ.
+  Không dùng kiểm tra ZIP hợp lệ để khẳng định đã quét mọi secret trong toàn bộ nội dung.
+- Ảnh #46 public là chụp bổ sung thao tác; ảnh/report Docker được ghi riêng nguồn.
+- Các quan sát cũ như password hash ở API BUGGY trong baseline trước #74 là lịch sử;
+  #74 đã bổ sung redaction theo field. Không tính thay đổi bảo mật artifact thành bug sản phẩm mới.
+- Codex hỗ trợ đối chiếu source/artifact và viết tổng hợp; #47 chờ Vũ review trước khi chốt nghiệm thu.
+
+---
+
+## Lịch sử báo cáo trước #47
+
+Các phần bên dưới giữ nguyên mốc source/ngày và bằng chứng gốc. Số 39/54/73/80 test là lịch sử;
+dùng bảng 92 node và nguồn CI phía trên để đối chiếu phạm vi #46/#47 hiện tại.
+
 ## Tổng hợp báo cáo lỗi hiện hành (#58) — 10/12/2026
 
 Mốc `main` `f22489d` (ngày 10/12/2026, ~02:11 UTC):
