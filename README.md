@@ -16,6 +16,7 @@ BasePage điều hướng, browser auth state và LoginPage.
 | [#41](https://github.com/lethanhvu005/automation_testing/issues/41) | Marker, test discovery và cấu hình đường dẫn feature BDD | Phan |
 | [#38](https://github.com/lethanhvu005/automation_testing/issues/38) | HomePage/ProductPage, kiểm chứng catalogue và bàn giao hành động product | Phan |
 | [#42](https://github.com/lethanhvu005/automation_testing/issues/42) | Git ignore, PR template và quy trình review chéo; chờ CI/bảo vệ main | Phan |
+| [#44](https://github.com/lethanhvu005/automation_testing/issues/44) | Stack Docker PROD, startup/seed/readiness và kiểm chứng container | Phan |
 | [#53](https://github.com/lethanhvu005/automation_testing/issues/53) | Auth state và context trình duyệt độc lập; chờ review | Vũ |
 | [#48](https://github.com/lethanhvu005/automation_testing/issues/48) | LoginPage và kiểm tra xác thực; chờ review | Vũ |
 
@@ -679,7 +680,7 @@ Page Object hiện có và tiếp tục dùng cho ca navigation của #46.
 
 | Thành phần | Giao diện / trách nhiệm |
 |---|---|
-| `pages/components/footer.py` | `Footer(page)`, locator `root` theo role contentinfo; `github_link` theo data-test footer-learn-github bên trong footer |
+| `pages/components/footer.py` | `Footer(page)`, locator `root` theo role contentinfo; `github_link` theo role link/tên bắt đầu GitHub trong footer, dùng chung public và Docker |
 | `Footer.open_github() -> Page` | Đăng ký `page.expect_popup()` trước khi click; chờ domcontentloaded rồi trả popup để test kiểm chứng và đóng |
 | `tests/ui/test_navigation.py` | Một ca UI/regression kiểm tra tab mới và tiếp tục thao tác trên trang gốc |
 | `pages/components/__init__.py` | Khởi tạo package component dùng chung |
@@ -808,3 +809,157 @@ Bảng đối chiếu đủ **7 nhóm UI, 3 API, 1 Mock, 1 Scenario Outline (2 E
 lệnh chạy, artifact và ảnh review: [bàn giao #51/#57](docs/ISSUES_51_57.md).
 Chi tiết lỗi: [BUG_REPORT](docs/BUG_REPORT.md#account-bug-01--không-lưu-được-hồ-sơ).
 Codex hỗ trợ triển khai và kiểm thử; Phan review chéo trước khi merge.
+
+## Toolshop Docker PROD — issue #44
+
+Phan triển khai [#44](https://github.com/lethanhvu005/automation_testing/issues/44)
+trên baseline `be4252d`, đã gồm PR #68 và 73 test hiện có.
+Stack dựa trên [repo mẫu môn học](https://github.com/jameboykks/toolshop-practice/tree/main/toolshop)
+và [cấu hình upstream Testsmith](https://github.com/testsmith-io/practice-software-testing/blob/main/docker-compose.prod.yml).
+Image sprint5 API/UI phiên bản 2.5 được pin digest; nginx và MariaDB cũng pin digest.
+
+### Thành phần và vận hành
+
+| Tệp | Vai trò |
+|---|---|
+| `toolshop/docker-compose.yml` | MariaDB, API PHP-FPM, nginx và Angular UI; volume riêng theo project, health check, chỉ bind loopback |
+| `toolshop/start.sh` | start/logs/stop, password runtime ngẫu nhiên trong .auth, seed database mới, đợi health/readiness |
+| `toolshop/nginx.conf` | Chuyển request API đến Laravel, dùng code volume chia sẻ từ API image |
+| `toolshop/verify.py` | Kiểm tra status, catalogue đã seed và Angular root qua HTTP local |
+| `toolshop/evidence.py` | Chụp catalogue/chi tiết/login thực tế, kiểm UI gọi đúng API local |
+| `.github/workflows/docker-prod.yml` | Kiểm chứng hạ tầng #44 với full suite Chromium, log/report/ảnh/trace artifact |
+
+Cần Docker Engine với Compose v2, Bash, Python 3.12 và curl trên Linux/WSL2.
+Image API/UI được kiểm tra cho linux/amd64. Máy Windows phiên triển khai này chưa
+có Docker/WSL, nên việc chạy container được kiểm chứng trên Ubuntu GitHub Actions.
+Workflow này phục vụ nghiệm thu Docker #44; matrix ba browser vẫn thuộc #43.
+PR #69 của Vũ dùng các tệp BUGGY riêng, không thay workflow ci.yml từ PR đó.
+
+```bash
+export TOOLSHOP_PROJECT=toolshop-prod-local
+bash toolshop/start.sh
+export BASE_URL=http://localhost:4200
+export API_URL=http://localhost:8091
+export ROUTE_PREFIX=
+python tools/run_regression.py --environment prod --workers 2 --browser chromium --output test-results/docker-prod-review-new
+bash toolshop/start.sh logs
+bash toolshop/start.sh stop
+```
+
+start từ chối project đã có runtime/container/volume để tránh seed đè dữ liệu.
+stop xóa container và volume của đúng project toolshop-prod đã chọn; đây là stack
+test dùng một lần. Muốn tạo database mới, dừng project cũ trước rồi start lại.
+Password và khóa ứng dụng không in log; không chia sẻ .auth hoặc docker compose config
+vì có thể chứa cấu hình xác thực. Seed và migrate chỉ chạy trong container riêng;
+không gọi endpoint refresh hoặc ghi vào database public.
+
+UI dùng http://localhost:4200 và API http://localhost:8091 để khớp environment
+development của image upstream. Bật một stack dùng các cổng này trên mỗi máy/job;
+các job CI dùng runner riêng. Kết quả full suite có thể tải từ artifact docker-prod
+cùng startup.log, containers.log, results.xml, report.html và ảnh evidence.
+
+### Trạng thái kiểm chứng #44
+
+Đã kiểm chứng trên Ubuntu GitHub Actions, commit `6926bc5`:
+[run 48269498108 — success](https://github.com/lethanhvu005/automation_testing/actions/runs/48269498108).
+
+| Kiểm chứng | Kết quả |
+|---|---|
+| Bash syntax, Python AST | Đạt local |
+| Guard project sai / SPRINT không phải PROD | Đều dừng với exit 2 trước khi gọi Docker |
+| Pull image, database, migrate/seed, health check | Đạt; bốn service healthy; catalogue có dữ liệu |
+| Full suite trên container PROD, Chromium, 2 worker | **73 passed**, 0 failed/error/skip, 62.643 giây theo JUnit |
+| UI gọi đúng API local | Đạt; origin quan sát là http://localhost:8091 |
+| Ảnh UI thật trên runner | Catalogue, chi tiết và login được chụp thành công |
+| Public Footer sau điều chỉnh locator, PROD/BUGGY | Mỗi môi trường **1 passed**, cùng assertion #39 |
+| Artifact upload và xóa stack/volume riêng | Đạt |
+
+Artifact `docker-prod-48269498108-1` trong run trên chứa startup.log,
+containers.log, results.xml, report.html và evidence/. Bản tải về local nằm ở
+`test-results/issue44-ci-48269498108/` (ignored). Mở report qua HTTP loopback
+để trình duyệt hiển thị đủ bảng kết quả trong đường dẫn có dấu tiếng Việt:
+
+```powershell
+python -m http.server 8765 --bind 127.0.0.1 --directory test-results/issue44-ci-48269498108
+# Mở http://127.0.0.1:8765/report.html
+```
+
+Lượt đầu [48268834558](https://github.com/lethanhvu005/automation_testing/actions/runs/48268834558)
+đã startup/seed/healthy thành công, **72 passed và 1 lỗi locator Footer**. Docker
+image 2.5 có link tên GitHub repo, thiếu data-test footer-learn-github. Component
+chuyển sang role link/tên bắt đầu GitHub trong contentinfo, dùng chung public và
+Docker; toàn bộ assertion và test nghiệp vụ giữ nguyên. Đây là lỗi tích hợp đã
+sửa, không tính là lỗi sản phẩm. Artifact vòng đầu vẫn được giữ để đối chiếu.
+
+### Ảnh minh chứng #44
+
+Ảnh 02–04 tải nguyên từ artifact của runner chạy Docker; ảnh 01/06 chụp trang
+Actions thật; ảnh 05 chụp report pytest thật, xác nhận đủ 73 dòng được render.
+Sáu ảnh đã được xem kiểm tra trước khi chia sẻ; email là dữ liệu giả, chưa submit.
+
+| Ảnh | Nội dung |
+|---|---|
+| [01 — Lượt kiểm chứng đầu đang chạy](docs/screenshots/issue44/01-verification-running.png) | Tiến trình Actions |
+| [02 — Catalogue local](docs/screenshots/issue44/02-local-catalogue.png) | Dữ liệu seed của stack riêng |
+| [03 — Chi tiết sản phẩm local](docs/screenshots/issue44/03-local-product.png) | Điều hướng và dữ liệu POM |
+| [04 — Điều hướng local](docs/screenshots/issue44/04-local-navigation.png) | Login nhận email giả |
+| [05 — Report PROD](docs/screenshots/issue44/05-prod-report.png) | 73 passed, không lỗi/skip |
+| [06 — Actions thành công](docs/screenshots/issue44/06-actions-success.png) | Startup, full suite, artifact và cleanup thành công |
+
+Máy Windows local chưa có Docker/WSL; bằng chứng container ở trên đến từ runner
+Ubuntu, không phải chạy Docker trên máy local. Workflow một browser phục vụ #44;
+matrix Chromium/Firefox/WebKit vẫn thuộc #43. Codex hỗ trợ Phan khảo sát source,
+triển khai, kiểm chứng, sửa tương thích Footer và tài liệu; Vũ review trước merge.
+
+### Đồng bộ #44 với main sau PR #69 — 10/12/2026
+
+Nhánh #44 đã merge main `57b37a6`, giữ nguyên CI BUGGY, runner/policy, locator
+Profile, hai contract test Footer và tài liệu/ảnh của Vũ. Xung đột duy nhất là
+Footer: giữ root contentinfo cùng app-footer > div được giới hạn bởi link GitHub
+repo; locator link dùng test-id hoặc role/tên GitHub trong đúng component.
+Các assertion UI và policy test giữ nguyên.
+
+Workflow Docker PROD gọi tools/run_regression.py với environment prod, 2 worker,
+Chromium. Exit code của runner được giữ nguyên; không dùng continue-on-error cho
+PROD. Artifact test-results/docker-prod gồm startup.log, containers.log, evidence/
+và regression/summary.json, regression/attempt-1/report.html, junit.xml,
+outcomes.json, artifacts/. Khi có retry được phép, attempt-2 lưu riêng; hồi phục
+vẫn trả exit 7 để báo flaky. Output runner phải là thư mục mới.
+Workflow theo dõi cả tools/** để thay đổi policy được kiểm chứng lại; matrix ba
+browser vẫn thuộc #43.
+
+| Kiểm chứng sau đồng bộ, commit `cfbc0f0` | Kết quả |
+|---|---|
+| Local PROD: policy + Footer contract + navigation | **8 passed**, 12.84 giây |
+| Local BUGGY: Footer contract + navigation | **3 passed**, 13.55 giây |
+| [Docker PROD run 48442896449](https://github.com/lethanhvu005/automation_testing/actions/runs/48442896449) | **80 passed**, 45.669 giây theo JUnit, 0 error/skip |
+| [Docker BUGGY run 48442896506](https://github.com/lethanhvu005/automation_testing/actions/runs/48442896506) | **64 passed, 16 failed**, 99.537 giây theo JUnit, 0 error/skip |
+| PROD runner | first/final exit 0; attempts 1; retry_nodes rỗng |
+| BUGGY runner | first/final exit 1; attempts 1; không retry |
+| Startup/seed/readiness, artifact và cleanup hai stack | Đạt |
+
+Đã tải và đối chiếu JUnit/summary của cả hai run. 16 ca đỏ BUGGY vẫn thuộc đúng
+các nhóm trước đồng bộ: Account 1, BDD quantity 2, Cart 3, Contact 1, slider 1,
+Login 4, Product quantity 1, toast thêm giỏ 1, search rỗng 1 và sort 1. Không phát
+sinh lỗi locator Footer hoặc lỗi setup. BDD quantity tái hiện lỗi giỏ đã biết,
+không cộng thành bug mới. Workflow BUGGY non-blocking vẫn giữ exit/test đỏ thật.
+
+Các file CI BUGGY, tools/, AccountPage, contract/policy tests và báo cáo bàn giao
+#55/#56 khớp main sau #69; thay đổi tích hợp nằm ở Footer, workflow PROD và README.
+Bản tải artifact local tại test-results/sync70-ci-48442896449/ và
+test-results/sync70-ci-48442896506/, được ignore. Report PROD hiện nằm ở
+regression/attempt-1/report.html; BUGGY ở ci-buggy/attempt-1/report.html.
+
+Ảnh cập nhật bên dưới chụp từ đúng các run tích hợp trên. Ba ảnh UI lấy nguyên từ
+artifact PROD runner; report được mở qua HTTP loopback để hiển thị đủ 80 dòng;
+ảnh Actions là trang run thật. Ảnh đã xem kiểm tra, email là dữ liệu giả, chưa
+submit. Bộ ảnh/kết quả 73 test phía trên được giữ như lịch sử trước khi gộp #69.
+
+| Minh chứng cập nhật | Ảnh |
+|---|---|
+| Catalogue Docker sau gộp | [01](docs/screenshots/issue44/integration69-20261210/01-local-catalogue.png) |
+| Chi tiết sản phẩm Docker | [02](docs/screenshots/issue44/integration69-20261210/02-local-product.png) |
+| Điều hướng/login Docker | [03](docs/screenshots/issue44/integration69-20261210/03-local-navigation.png) |
+| Report PROD 80 passed | [04](docs/screenshots/issue44/integration69-20261210/04-prod-80-report.png) |
+| Actions PROD thành công | [05](docs/screenshots/issue44/integration69-20261210/05-integrated-actions.png) |
+| Report BUGGY 64 passed/16 failed | [06](docs/screenshots/issue44/integration69-20261210/06-buggy-report.png) |

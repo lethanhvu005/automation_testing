@@ -1,4 +1,6 @@
 """Footer locators and real popup navigation, without business assertions."""
+import re
+
 from playwright.sync_api import Page
 
 
@@ -7,13 +9,14 @@ class Footer:
 
     def __init__(self, page: Page):
         self.page = page
-        # The pinned BUGGY Docker image has the older app-footer > div markup.
-        # Scope its exact accessible link name; never fall back to a page-wide URL match.
+        # Keep the legacy BUGGY root scoped by its exact GitHub link.
         legacy_link = page.get_by_role('link', name='GitHub repo', exact=True)
         legacy_root = page.locator('app-footer > div').filter(has=legacy_link)
         self.root = page.get_by_role('contentinfo').or_(legacy_root)
+        # A test-id or accessible GitHub name identifies the same scoped link
+        # across the public UI and both pinned Docker variants.
         self.github_link = self.root.get_by_test_id('footer-learn-github').or_(
-            self.root.get_by_role('link', name='GitHub repo', exact=True))
+            self.root.get_by_role('link', name=re.compile(r'^GitHub\b')))
 
     def open_github(self) -> Page:
         """Click the real link, capture its popup and return the new page."""
