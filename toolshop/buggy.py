@@ -8,6 +8,8 @@ import secrets
 import subprocess
 from urllib.request import urlopen
 
+from verify import local_url
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -22,6 +24,10 @@ def main():
         parser.error('This stack is pinned exclusively to sprint5-with-bugs')
     env_file = ROOT / '.auth' / (args.project + '.env')
     if args.action == 'start':
+        base = local_url('BASE_URL')
+        api = local_url('API_URL')
+        if os.environ.get('ROUTE_PREFIX') != '/#':
+            parser.error('BUGGY requires ROUTE_PREFIX=/#')
         if env_file.exists():
             parser.error('Project already initialized; use stop before starting a fresh disposable database')
         env_file.parent.mkdir(exist_ok=True)
@@ -53,15 +59,15 @@ def main():
             'php artisan key:generate --force && php artisan jwt:secret --force',
             stdout=subprocess.DEVNULL)
         run('exec', '-T', 'laravel-api', 'php', 'artisan', 'migrate', '--seed', '--force')
-        for url in ['http://localhost:8091/products', 'http://localhost:4200']:
+        for url in [api + '/products', base]:
             subprocess.run(['curl', '--fail', '--silent', '--show-error', '--retry', '60',
                             '--retry-connrefused', '--retry-all-errors', '--retry-delay', '2',
                             '--max-time', '5', '--retry-max-time', '180', '--output', os.devnull, url], check=True)
-        with urlopen('http://localhost:8091/products', timeout=10) as response:
+        with urlopen(api + '/products', timeout=10) as response:
             catalog = json.load(response)
         if not isinstance(catalog.get('data'), list) or not catalog['data']:
             raise RuntimeError('Seed readiness failed: product catalog is empty')
-        print('BUGGY ready: seeded API :8091, UI :4200, route prefix /#')
+        print(f'BUGGY ready: seeded API {api}, UI {base}, route prefix /#')
 
 
 if __name__ == '__main__':

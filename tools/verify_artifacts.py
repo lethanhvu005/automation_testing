@@ -51,6 +51,12 @@ def verify(output: Path, environment: str, browser: str) -> dict:
         outcomes = json.loads((directory / 'outcomes.json').read_text(encoding='utf-8'))
         expected_exit = summary['first_exit_code'] if number == 1 else summary['retry_exit_code']
         require(outcomes['exit_code'] == expected_exit, 'Attempt exit codes disagree')
+        if summary.get('retry_policy') == 'pytest-rerunfailures':
+            require(outcomes.get('reruns', []) == summary['reruns'], 'Rerun records disagree')
+            require(len(summary['reruns']) == summary['rerun_count'], 'Rerun count disagrees')
+            require(environment != 'buggy' or not summary['reruns'], 'BUGGY must not rerun')
+            require(not summary['reruns'] or summary['final_exit_code'] != 0,
+                    'Recovered flaky run must not be green')
         traces = set()
         screenshots = 0
         for rows in parser.blob['tests'].values():
@@ -81,9 +87,15 @@ def verify(output: Path, environment: str, browser: str) -> dict:
                     for line in archive.read(name).decode('utf-8').splitlines():
                         if line.strip():
                             json.loads(line)
+        raw_screenshots = sorted(directory.glob('artifacts/**/*.png'))
+        for path in raw_screenshots:
+            with path.open('rb') as stream:
+                require(stream.read(8) == b'\x89PNG\r\n\x1a\n', f'Invalid screenshot PNG: {path}')
         attempts.append({'attempt': number, 'report': html.relative_to(output).as_posix(),
                          'junit': counts, 'pytest_exit_code': outcomes['exit_code'],
                          'embedded_screenshots': screenshots,
+                         'raw_screenshots': [path.relative_to(output).as_posix() for path in raw_screenshots],
+                         'reruns': outcomes.get('reruns', []),
                          'traces': sorted(path.relative_to(output).as_posix() for path in traces)})
     return {'environment': environment, 'browser': browser,
             'source_sha': os.environ.get('GITHUB_SHA'), 'run_id': os.environ.get('GITHUB_RUN_ID'),

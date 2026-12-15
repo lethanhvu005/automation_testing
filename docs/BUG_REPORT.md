@@ -1,5 +1,7 @@
 # Báo cáo lỗi Toolshop trên BUGGY
 
+Các kết quả dưới đây là baseline trước cập nhật chính sách retry. Kiểm thử nghiệp vụ và assertion được giữ nguyên; đối chiếu CI trên commit mới trước khi xác nhận kết quả mới. [Chính sách retry hiện hành](RETRY_POLICY.md).
+
 ## Nghiệm thu catalogue/giá và tổng hợp toàn suite — #47
 
 Nguồn đối chứng: [CI 48479740933](https://github.com/lethanhvu005/automation_testing/actions/runs/48479740933),

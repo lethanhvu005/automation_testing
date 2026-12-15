@@ -1,4 +1,4 @@
-"""Bound workers and preserve every attempt; recovered transport failures stay visible."""
+"""Run a bounded, evidence-preserving regression with the pytest rerun plugin."""
 import argparse
 import json
 import os
@@ -7,21 +7,27 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+# Match only concrete connection interruptions, not ordinary timeouts or
+# business assertions. The plugin matches exception class and message.
+TRANSPORT_PATTERN = r'(?s)^(?:Error:.*(?:net::ERR_CONNECTION_RESET|net::ERR_CONNECTION_CLOSED|ECONNRESET)|ConnectionResetError:.*)$'
+ASSERTION_PATTERN = r'^AssertionError:'
 
 
-def retry_nodes(environment: str, exit_code: int, failures: list[dict]) -> list[str]:
-    if environment != 'prod' or exit_code != 1:
-        return []
-    return sorted({failure['nodeid'] for failure in failures if failure['transport']})
-
-
-def pytest_command(browser: str, workers: int, output: Path, selections: list[str]) -> list[str]:
-    return [sys.executable, '-m', 'pytest', *selections, '-q', '-n', str(workers),
-            '--dist=load', '--max-worker-restart=0', '--browser', browser,
-            '--reruns=0', '--force-reruns=0', '--tracing=retain-on-failure',
-            '--screenshot=only-on-failure', '--self-contained-html',
-            '--html=' + str(output / 'report.html'), '--junitxml=' + str(output / 'junit.xml'),
-            '--output=' + str(output / 'artifacts'), '-p', 'tools.ci_report']
+def pytest_command(environment: str, browser: str, workers: int, output: Path,
+                   selections: list[str]) -> list[str]:
+    command = [sys.executable, '-m', 'pytest', *selections, '-q', '-n', str(workers),
+               '--dist=load', '--max-worker-restart=0', '--browser', browser]
+    if environment == 'prod':
+        command += ['--reruns=1', '--force-reruns=1', '--reruns-delay=1',
+                    '--only-rerun', TRANSPORT_PATTERN, '--rerun-except', ASSERTION_PATTERN,
+                    '--fail-on-flaky', '--rerun-show-tracebacks']
+    else:
+        # Even a future flaky marker must not hide a BUGGY regression.
+        command += ['--reruns=0', '--force-reruns=0']
+    return command + ['--tracing=retain-on-failure', '--screenshot=only-on-failure',
+                      '--self-contained-html', '--html=' + str(output / 'report.html'),
+                      '--junitxml=' + str(output / 'junit.xml'),
+                      '--output=' + str(output / 'artifacts'), '-p', 'tools.ci_report']
 
 
 def main() -> int:
@@ -33,7 +39,6 @@ def main() -> int:
     parser.add_argument('tests', nargs='*', default=['tests'])
     args = parser.parse_args()
     output = args.output.resolve()
-    # Never let a later run overwrite an earlier failure's evidence.
     if output.exists():
         parser.error('Output already exists; choose a fresh directory for this run')
     if not output.is_relative_to(ROOT / 'test-results'):
@@ -43,31 +48,32 @@ def main() -> int:
         parser.error('ROUTE_PREFIX does not match the selected environment')
     if not os.environ.get('BASE_URL') or not os.environ.get('API_URL'):
         parser.error('Set BASE_URL and API_URL explicitly before running')
-    output.mkdir(parents=True)
 
-    def attempt(number, selections):
-        directory = output / f'attempt-{number}'
-        directory.mkdir()
-        environment = dict(os.environ, CI_ATTEMPT_REPORT=str(directory / 'outcomes.json'),
-                           PYTHONUTF8='1', PYTEST_ADDOPTS='')
-        result = subprocess.run(pytest_command(args.browser, args.workers, directory, selections),
-                                cwd=ROOT, env=environment)
-        report_file = directory / 'outcomes.json'
-        report = json.loads(report_file.read_text(encoding='utf-8')) if report_file.exists() else None
-        return result.returncode, report
-
-    first_code, first = attempt(1, args.tests)
-    nodes = retry_nodes(args.environment, first_code, first['failures']) if first else []
-    final_code = first_code
-    second_code = None
-    if nodes:
-        second_code, second = attempt(2, nodes)
-        # A transport recovery is flaky (7), never a silent green build.
-        stable_failures = any(not item['transport'] for item in first['failures'])
-        final_code = 7 if second_code == 0 and not stable_failures else (second_code or 1)
+    # One pytest process. pytest-playwright 0.10.0 stores subsequent executions
+    # in distinct -retryN folders, so failed traces survive a successful rerun.
+    directory = output / 'attempt-1'
+    directory.mkdir(parents=True)
+    report_file = directory / 'outcomes.json'
+    environment = dict(os.environ, CI_ATTEMPT_REPORT=str(report_file),
+                       PYTHONUTF8='1', PYTEST_ADDOPTS='')
+    result = subprocess.run(pytest_command(args.environment, args.browser, args.workers,
+                                           directory, args.tests), cwd=ROOT, env=environment)
+    report = json.loads(report_file.read_text(encoding='utf-8')) if report_file.exists() else None
+    reruns = report.get('reruns', []) if report else []
+    final_code = result.returncode
+    # Missing/inconsistent report data must not produce a green CI run.
+    if final_code == 0 and (not report or report.get('exit_code') != 0):
+        final_code = 1
+    if final_code == 0 and reruns:
+        final_code = 7
+    if args.environment == 'buggy' and reruns:
+        final_code = 1
     summary = {'environment': args.environment, 'workers': args.workers, 'browser': args.browser,
-               'first_exit_code': first_code, 'retry_nodes': nodes, 'retry_exit_code': second_code,
-               'final_exit_code': final_code, 'attempts': 2 if nodes else 1}
+               'retry_policy': 'pytest-rerunfailures',
+               'first_exit_code': result.returncode, 'retry_exit_code': None,
+               'retry_nodes': sorted({item['nodeid'] for item in reruns}),
+               'rerun_count': len(reruns), 'reruns': reruns,
+               'final_exit_code': final_code, 'attempts': 1}
     (output / 'summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
     print(json.dumps(summary, indent=2), flush=True)
     return final_code

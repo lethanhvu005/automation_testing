@@ -19,6 +19,18 @@ docker compose version >/dev/null
 docker info >/dev/null
 
 if [[ "$action" == start ]]; then
+    # Require configured loopback URLs before creating a stack or calling curl.
+    export BASE_URL API_URL ROUTE_PREFIX
+    python3 - "$root/toolshop" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+from verify import local_url
+import os
+local_url('BASE_URL')
+local_url('API_URL')
+if os.environ.get('ROUTE_PREFIX', ''):
+    raise ValueError('PROD requires an empty ROUTE_PREFIX')
+PY
     if [[ -e "$runtime" ]] || [[ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$project")" ]] || [[ -n "$(docker volume ls -q --filter "label=com.docker.compose.project=$project")" ]]; then
         echo 'Project already initialized. Inspect logs or stop this disposable project before starting fresh.' >&2
         exit 2
@@ -59,11 +71,10 @@ dc up -d laravel-api web angular-ui
 # Keys stay inside the disposable API volume. Never print the runtime env/config.
 dc exec -T laravel-api sh -ec 'cp .env.example .env && php artisan config:clear && php artisan key:generate --force && php artisan jwt:secret --force' >/dev/null
 dc exec -T laravel-api php artisan migrate --seed --force
-for url in http://localhost:8091/status http://localhost:8091/products http://localhost:4200; do
+for url in "${API_URL%/}/status" "${API_URL%/}/products" "${BASE_URL%/}"; do
     curl --fail --silent --show-error --retry 90 --retry-connrefused --retry-all-errors \
         --retry-delay 2 --max-time 5 --retry-max-time 300 --output /dev/null "$url"
 done
 dc up -d --wait --wait-timeout 180
-BASE_URL=http://localhost:4200 API_URL=http://localhost:8091 ROUTE_PREFIX= \
-    python3 "$root/toolshop/verify.py"
-echo 'PROD ready: BASE_URL=http://localhost:4200 API_URL=http://localhost:8091 ROUTE_PREFIX='
+python3 "$root/toolshop/verify.py"
+printf 'PROD ready: BASE_URL=%s API_URL=%s ROUTE_PREFIX=%s\n' "$BASE_URL" "$API_URL" "${ROUTE_PREFIX:-}"

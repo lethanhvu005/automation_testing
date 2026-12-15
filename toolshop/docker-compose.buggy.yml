@@ -20,7 +20,7 @@ services:
     environment:
       APP_ENV: testing
       APP_DEBUG: 'false'
-      APP_URL: http://localhost:8091
+      APP_URL: ${API_URL:?set API_URL to the private loopback stack}
       DB_CONNECTION: mysql
       DB_HOST: mariadb
       DB_PORT: '3306'
