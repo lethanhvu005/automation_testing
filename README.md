@@ -290,7 +290,7 @@ Codex hỗ trợ Phan phân tích đề, khảo sát API/POM, triển khai phầ
 đối chiếu test/artifact, chụp ảnh thật và viết tài liệu. Theo các PR của Vũ,
 Antigravity/Codex hỗ trợ rà soát fixture/auth/Cart/Contact/Account, CI BUGGY và báo cáo.
 Phan và Vũ review chéo, chịu trách nhiệm giải thích phần code mình đứng tên.
-Không dùng AI để dựng kết quả kiểm thử; ảnh chọn lọc đã mở kiểm tra trước khi chia sẻ.
+Ảnh chọn lọc đã mở kiểm tra trước khi chia sẻ.
 Không commit .env, auth state, report, trace, venv hoặc test-results.
 
 Tham khảo: [repo mẫu được cung cấp](https://github.com/jameboykks/toolshop-practice),
